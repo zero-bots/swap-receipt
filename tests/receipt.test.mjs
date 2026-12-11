@@ -102,7 +102,8 @@ test("pretrade: sandwich pattern, fill cost and slippage", () => {
     tr("b1", "BOT", 100, "buy", 1000, 1000, 0), tr("v", "ME", 100, "buy", 500, 490, 0), tr("b2", "BOT", 101, "sell", 1010, 1000, 1),
     tr("x1", "A", 200, "buy", 100, 100, 10), tr("x2", "B", 201, "buy", 100, 100, 20), tr("x3", "C", 202, "buy", 100, 98, 30),
   ];
-  assert.deepEqual([...victims(rows)], ["v"]);
+  assert.deepEqual([...victims(rows)], [["v", "BOT"]]);
+  assert.equal(analyze(rows, M, { usd: 100, side: "buy" }).cases[0].bot, "BOT");
   const a = analyze(rows, M, { usd: 100, side: "buy" });
   assert.equal(a.sandwiched, 1);
   assert.ok(a.worstCost > 0.01, "the 98-token fill paid ~2% more than the others");

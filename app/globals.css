@@ -255,3 +255,4 @@ footer{max-width:1240px}
 .before .pre{max-width:none;border-radius:18px}.before .pre .amt{border-left:1px solid var(--line)}.before select{background:var(--card);color:var(--ink);border:1px solid var(--line);border-radius:999px;padding:0 14px;font:inherit}
 .before tr.best td{background:rgba(198,255,61,.06)}.before .pill{margin-left:8px}
 .before .tips{margin:12px 0;padding-left:18px}.before .tips li{margin:4px 0}
+.before .cases{margin-top:12px;padding:12px 14px;border:1px solid color-mix(in srgb,var(--coral) 45%,var(--line));border-radius:14px}.before .cases p{margin:6px 0 0}
