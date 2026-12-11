@@ -109,3 +109,12 @@ test("pretrade: sandwich pattern, fill cost and slippage", () => {
   assert.ok(a.worstCost > 0.01, "the 98-token fill paid ~2% more than the others");
   assert.ok(slippage(a) >= 0.001 && slippage(a) <= 0.05);
 });
+
+import { pace, sinceThen } from "../lib/receipt.js";
+test("pace annualises over the swaps' time span; sinceThen values swaps at today's price", () => {
+  const rows = [{ time: 0 }, { time: 86400 }, { time: 2 * 86400 }];
+  assert.equal(pace(rows, 10).perYear, 1825);
+  const r = [{ sold: { mint: "EPjFWdd5AufqSSqeM2qN1xzybapC8G4wEGGkZwyTDt1v", amount: 100 }, bought: { mint: "X", amount: 2 } }];
+  assert.equal(sinceThen(r, { X: { price: 60 } }).net, 20);
+  assert.equal(sinceThen([{ sold: { mint: "A", amount: 1 }, bought: { mint: "B", amount: 1 } }], {}), null);
+});

@@ -126,8 +126,11 @@ function Receipt({ r }) {
             <div><dt>Likely sandwiched</dt><dd className={s.sandwiched ? "bad" : ""}>{s.sandwiched} of {s.checked} checked</dd></div>
             {s.backruns > 0 && <div><dt>Possible back-runs</dt><dd>{s.backruns}</dd></div>}
             {s.mevPools > 0 && <div><dt>Swaps in bot-heavy pools</dt><dd>{s.mevPools}</dd></div>}
+            {s.sandwiched > 0 && <div><dt>Lost on sandwiched swaps</dt><dd className="bad">{usd(s.sandLoss)}</dd></div>}
             {r.failed && !r.tx && <div><dt>Failed transactions</dt><dd>{r.failed.count} · {sol(r.failed.feesSol)} wasted</dd></div>}
           </dl>
+          {s.pace && !r.tx && s.total > 0 && <p className="pace">At this pace: <b className="mono">{usd(s.pace.perYear, 0)}</b> a year in hidden cost <small className="dim">(these swaps span {s.pace.days.toFixed(1)} days)</small></p>}
+          {s.today && <p className="pace">Valued at today's prices, these swaps are <b className={"mono " + (s.today.net < 0 ? "bad" : "")}>{s.today.net < 0 ? "down" : "up"} {usd(Math.abs(s.today.net))}</b> <small className="dim">against holding what you sold ({s.today.swaps} swaps, CoinGecko price now)</small></p>}
           <Share r={r} />
           <p className="mono dim small">Up to the latest 100 transactions · priced with CoinGecko 1-minute pool candles · <a href="https://www.coingecko.com/en/api" target="_blank" rel="noreferrer">Data provided by CoinGecko</a> · {new Date(r.at * 1000).toUTCString().slice(5, 22)} UTC</p>
         </div>
@@ -354,6 +357,7 @@ function Swap({ x, t }) {
         <div><dt>Fees and tips</dt><dd>{usd(x.feesUsd, 4)}</dd></div>
         <div><dt className="dim">Priority fee</dt><dd className="dim">{sol(x.fees.priority)}</dd></div>
         {x.fees.jito > 0 && <div><dt className="dim">Jito tip</dt><dd className="dim">{sol(x.fees.jito)}</dd></div>}
+        {x.today && <div><dt className="dim">Today vs holding</dt><dd className={"dim" + (x.today.net < 0 ? " bad" : "")}>{usd(x.today.net)}</dd></div>}
       </dl>
       {x.sand?.likely && <div className="sand"><b>Sandwich pattern</b> Wallet <a href={"https://solscan.io/account/" + x.sand.attacker} target="_blank" rel="noreferrer">{short(x.sand.attacker)}</a> traded {x.sand.legs.length} times in this pool within one slot of you{x.sand.botGross != null && <>, netting about {usd(x.sand.botGross)} at trade prices</>}.
         <span className="legs">{x.sand.legs.map((l) => <a key={l.tx} className="src" href={"https://solscan.io/tx/" + l.tx} target="_blank" rel="noreferrer">{l.kind} {usd(l.usd, 0)} ↗</a>)}</span></div>}

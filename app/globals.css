@@ -257,3 +257,4 @@ footer{max-width:1240px}
 .before .tips{margin:12px 0;padding-left:18px}.before .tips li{margin:4px 0}
 .before .cases{margin-top:12px;padding:12px 14px;border:1px solid color-mix(in srgb,var(--coral) 45%,var(--line));border-radius:14px}.before .cases p{margin:6px 0 0}
 .math{margin-top:10px;border-top:1px dashed var(--line);padding-top:8px}.math summary{cursor:pointer;color:var(--lime);font-weight:600;font-size:14px}.math ol{margin:8px 0 0;padding-left:20px;font-size:13px;line-height:1.55}.math li{margin:4px 0}.math small{color:var(--mute)}
+.pace{margin:10px 0 0;font-size:14px}.pace b.bad,.bad{color:var(--coral)}
