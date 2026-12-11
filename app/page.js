@@ -13,20 +13,21 @@ const Moon = () => <svg width="16" height="16" viewBox="0 0 24 24" fill="none" s
 
 export default function Home() {
   const [w, setW] = useState(""), [res, setRes] = useState(null), [busy, setBusy] = useState(false), [err, setErr] = useState("");
-  const [theme, setTheme] = useState("dark");
-  async function go(addr) {
+  const [theme, setTheme] = useState("dark"), [days, setDays] = useState(30);
+  async function go(addr, d = days) {
     const a = (addr ?? w).trim(); if (!a) return;
     setW(a); setBusy(true); setErr(""); setRes(null);
-    history.replaceState(null, "", "?wallet=" + a);
+    history.replaceState(null, "", "?wallet=" + a + (d !== 30 ? "&days=" + d : ""));
     try {
-      const r = await fetch("/api/receipt?wallet=" + encodeURIComponent(a)).then((x) => x.json());
+      const r = await fetch("/api/receipt?wallet=" + encodeURIComponent(a) + "&days=" + d).then((x) => x.json());
       if (r.error) setErr(r.error); else setRes(r);
     } catch { setErr("Could not reach the server. Try again."); }
     setBusy(false);
   }
   useEffect(() => {
     setTheme(document.documentElement.dataset.theme || "dark");
-    const q = new URLSearchParams(location.search).get("wallet"); if (q) go(q);
+    const P = new URLSearchParams(location.search), d = [7, 30, 90].includes(+P.get("days")) ? +P.get("days") : 30;
+    setDays(d); const q = P.get("wallet"); if (q) go(q, d);
   }, []);
   const toggle = () => { const t = theme === "dark" ? "light" : "dark"; setTheme(t); document.documentElement.dataset.theme = t; try { localStorage.setItem("sr.theme", t); } catch {} };
   // Read-only: Phantom only shares the public address; nothing is ever signed here.
@@ -57,6 +58,7 @@ export default function Home() {
             <input id="w" value={w} onChange={(e) => setW(e.target.value)} placeholder="Solana wallet address" autoComplete="off" spellCheck={false} />
             <button disabled={busy}>{busy ? "Reading…" : "Get receipt"}</button>
           </form>
+          <p className="ex" role="radiogroup" aria-label="Period">Period {[7, 30, 90].map((d) => <button key={d} type="button" role="radio" aria-checked={days === d} className={"chip" + (days === d ? " on" : "")} onClick={() => { setDays(d); if (w.trim()) go(w, d); }}>{d} days</button>)}</p>
           <p className="ex">Try {EX.map(([n, a]) => <button key={a} className="chip" type="button" onClick={() => go(a)}>{n}</button>)}</p>
           <ul className="trio">
             <li><b>Price vs market</b><span>Your fill against CoinGecko's 1-minute pool candle</span></li>
@@ -96,7 +98,7 @@ function Tok({ m, t }) {
 function Receipt({ r }) {
   const [tab, setTab] = useState("swaps"), [shown, setShown] = useState(12);
   const s = r.summary, t = r.tokens || {};
-  if (!r.rows.length) return <p className="err">No simple swaps in this wallet's last 30 days ({r.scanned} transactions read).</p>;
+  if (!r.rows.length) return <p className="err">No simple swaps in this wallet's last {r.days || 30} days ({r.scanned} transactions read).</p>;
   const better = s.total < 0;
   const parts = [["Price vs market", Math.max(s.execLoss, 0), "lime"], ["Fees and tips", s.fees, "amber"]];
   const sumParts = parts.reduce((a, p) => a + p[1], 0) || 1;
@@ -104,7 +106,7 @@ function Receipt({ r }) {
     <div className="result">
       <section className="grid">
         <div className="card paper">
-          <p className="mono dim small">SWAP RECEIPT · {short(r.wallet)} · LAST 30 DAYS</p>
+          <p className="mono dim small">SWAP RECEIPT · {short(r.wallet)} · LAST {r.days || 30} DAYS</p>
           <div className="big">
             <span>{better ? "Better than market by" : "Hidden cost"}</span>
             <b>{usd(Math.abs(s.total))}</b>
@@ -122,7 +124,7 @@ function Receipt({ r }) {
             {r.failed && <div><dt>Failed transactions</dt><dd>{r.failed.count} · {sol(r.failed.feesSol)} wasted</dd></div>}
           </dl>
           <Share r={r} />
-          <p className="mono dim small">Priced with CoinGecko 1-minute pool candles · {new Date(r.at * 1000).toUTCString().slice(5, 22)} UTC</p>
+          <p className="mono dim small">Up to the latest 100 transactions · priced with CoinGecko 1-minute pool candles · {new Date(r.at * 1000).toUTCString().slice(5, 22)} UTC</p>
         </div>
         <div className="card">
           <div className="scorebox">

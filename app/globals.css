@@ -232,3 +232,4 @@ footer{max-width:1240px}
 }
 .sand.soft b{color:var(--amber)}
 .bots{margin-top:28px}
+.chip.on{background:var(--lime);color:#0A0C0F;border-color:var(--lime)}
