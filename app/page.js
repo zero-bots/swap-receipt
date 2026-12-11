@@ -17,7 +17,7 @@ export default function Home() {
   async function go(addr, d = days) {
     const a = (addr ?? w).trim(); if (!a) return;
     setW(a); setBusy(true); setErr(""); setRes(null);
-    const isTx = a.length > 60; // signatures are 87-88 chars, addresses 32-44
+    const isTx = a.length > 60 && !a.includes(","); // signatures are 87-88 chars, addresses 32-44; commas = several wallets
     history.replaceState(null, "", isTx ? "?tx=" + a : "?wallet=" + a + (d !== 30 ? "&days=" + d : ""));
     try {
       const r = await fetch(isTx ? "/api/receipt?tx=" + encodeURIComponent(a) : "/api/receipt?wallet=" + encodeURIComponent(a) + "&days=" + d).then((x) => x.json());
@@ -57,7 +57,7 @@ export default function Home() {
           <p className="sub">Paste a Solana wallet. Every swap from the last 30 days gets a receipt: the price you got against the market that minute, the fees and tips you paid, and whether a bot sandwiched you.</p>
           <form className="ask" onSubmit={(e) => { e.preventDefault(); go(); }}>
             <label htmlFor="w" className="sr">Solana wallet address or swap transaction</label>
-            <input id="w" value={w} onChange={(e) => setW(e.target.value)} placeholder="Solana wallet or swap transaction" autoComplete="off" spellCheck={false} />
+            <input id="w" value={w} onChange={(e) => setW(e.target.value)} placeholder="Wallet, up to 5 wallets (a, b, …) or a swap transaction" autoComplete="off" spellCheck={false} />
             <button disabled={busy}>{busy ? "Reading…" : "Get receipt"}</button>
           </form>
           <p className="ex" role="radiogroup" aria-label="Period">Period {[7, 30, 90].map((d) => <button key={d} type="button" role="radio" aria-checked={days === d} className={"chip" + (days === d ? " on" : "")} onClick={() => { setDays(d); if (w.trim()) go(w, d); }}>{d} days</button>)}</p>
@@ -74,6 +74,8 @@ export default function Home() {
         {res && <Receipt r={res} />}
 
         <BeforeSwap />
+
+        <BotPools />
 
         <Bots />
 
@@ -111,7 +113,7 @@ function Receipt({ r }) {
     <div className="result">
       <section className="grid">
         <div className="card paper">
-          <p className="mono dim small">SWAP RECEIPT · {short(r.wallet)} · {r.tx ? "ONE SWAP" : `LAST ${r.days || 30} DAYS`}</p>
+          <p className="mono dim small">SWAP RECEIPT · {r.wallets ? `${r.wallets.length} WALLETS` : short(r.wallet)} · {r.tx ? "ONE SWAP" : `LAST ${r.days || 30} DAYS`}</p>
           <div className="big">
             <span>{better ? "Better than market by" : "Hidden cost"}</span>
             <b>{usd(Math.abs(s.total))}</b>
@@ -146,7 +148,9 @@ function Receipt({ r }) {
         </div>
       </section>
 
-      {!r.tx && <Compare r={r} />}
+      {r.perWallet && <section className="card"><h3>By wallet <small>same period, same method</small></h3><div className="scroll"><table className="nw"><thead><tr><th>Wallet</th><th className="r">Swaps</th><th className="r">Swapped</th><th className="r">Hidden cost</th><th className="r">Score</th></tr></thead>
+        <tbody>{r.perWallet.map((x) => <tr key={x.wallet}><td><a className="mono" href={"/?wallet=" + x.wallet}>{short(x.wallet)}</a></td><td className="r mono">{x.swaps}</td><td className="r mono">{usd(x.volume, 0)}</td><td className="r mono">{usd(x.total)} · {pct(x.pct)}</td><td className="r mono">{x.score}</td></tr>)}</tbody></table></div></section>}
+      {!r.tx && !r.wallets && <Compare r={r} />}
 
       <div className="tabs" role="tablist">
         {[["swaps", `Swaps (${r.rows.length})`], ["patterns", "Patterns"], ["routes", "By route"], ["ask", "Ask AI"]].map(([k, n]) => <button key={k} role="tab" aria-selected={tab === k} className={tab === k ? "on" : ""} onClick={() => setTab(k)}>{n}</button>)}
@@ -274,6 +278,22 @@ function BeforeSwap() {
       {pools.length > 0 && <ul className="tips">{[...new Set(pools.flatMap((p) => p.tips))].map((x) => <li key={x}>{x}</li>)}</ul>}
       {pools.length > 0 && <p className="mono dim small">Cost of a fill = its price per token against the other fills in the same minute, from each pool's last {pools[0].a.trades} trades (about {pools[0].a.spanMin} min). Based on {pools.map((p) => p.a.similar).join(" / ")} {side} fills{pools.every((p) => p.a.sizeMatched) ? " near your size" : ""}. <a href={pools[0].source} target="_blank" rel="noreferrer">Trades source</a> · Data provided by CoinGecko · Not financial advice.</p>}
       {o && !o.error && !pools.length && <p className="meta">No recent trades found in this token's pools.</p>}
+    </section>
+  );
+}
+
+function BotPools() {
+  const [d, setD] = useState(null), [all, setAll] = useState(false);
+  useEffect(() => { fetch("/api/pools").then((x) => x.json()).then(setD).catch(() => {}); }, []);
+  if (!d?.pools?.length) return null;
+  const list = all ? d.pools : d.pools.slice(0, 8);
+  return (
+    <section className="card bots no-print">
+      <h3>Most bot-heavy trending pools <small>CoinGecko trending pools on Solana, last 300 trades each · {new Date(d.at * 1000).toUTCString().slice(17, 22)} UTC</small></h3>
+      <div className="scroll"><table className="nw"><thead><tr><th>Pool</th><th className="r">Bot-like trades</th><th className="r">Look sandwiched</th><th className="r">Liquidity</th><th></th></tr></thead>
+        <tbody>{list.map((p) => <tr key={p.address}><td><a href={p.page} target="_blank" rel="noreferrer">{p.name}</a> <small className="dim">{p.dex}</small></td><td className="r mono">{pct(p.botShare, 0)}</td><td className="r mono">{p.sandwiched} of {p.trades}</td><td className="r mono">{usd(p.liq, 0)}</td><td><a className="src" href={p.source} target="_blank" rel="noreferrer">trades ↗</a></td></tr>)}</tbody></table></div>
+      {d.pools.length > 8 && <button className="ghost small" onClick={() => setAll(!all)}>{all ? "Show fewer" : `Show all ${d.pools.length}`}</button>}
+      <p className="meta">Bot-like = trades by wallets that bought and sold within one slot (a proxy for MEV bots). Look sandwiched = a trade with the same wallet buying and selling around it within one slot. Data provided by CoinGecko.</p>
     </section>
   );
 }
