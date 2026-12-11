@@ -1,0 +1,56 @@
+import test from "node:test";
+import assert from "node:assert/strict";
+import { parseSwap, summarize, SOL } from "../lib/receipt.js";
+
+const W = "Wa11et1111111111111111111111111111111111111";
+const BONK = "DezXAZ8z7PnrnRJjz3wXBoRgixCa6xjnB7YaB1pPB263";
+const TIP = "96gYZGLnJYVFmbjzopPSU6QiEV5fGqZNyN9nmNhvrZU5";
+const bal = (i, mint, amount, decimals = 5) => ({ accountIndex: i, mint, owner: W, uiTokenAmount: { amount: String(amount), decimals } });
+
+// Buy BONK with 1 SOL: fee 15000 (2 sigs? no: 1 sig, 10000 priority), 0.001 SOL Jito tip, new BONK account (rent).
+const tx = {
+  slot: 1, blockTime: 1700000000,
+  transaction: {
+    signatures: ["sig1"],
+    message: {
+      header: { numRequiredSignatures: 1 },
+      accountKeys: [W, "bonkAta", "pool", TIP].map((pubkey) => ({ pubkey })),
+      instructions: [
+        { programId: "JUP6LkbZbjS1jKKwapdHNy74zcZ3tLUZoi5QNyVTaV4" },
+        { programId: "11111111111111111111111111111111", parsed: { type: "transfer", info: { source: W, destination: TIP, lamports: 1_000_000 } } },
+      ],
+    },
+  },
+  meta: {
+    err: null, fee: 15000,
+    preBalances: [5_000_000_000, 0, 0, 0],
+    postBalances: [5_000_000_000 - 1_000_000_000 - 15000 - 1_000_000 - 2039280, 2039280, 0, 0],
+    preTokenBalances: [], postTokenBalances: [bal(1, BONK, 123456789)],
+  },
+};
+
+test("parseSwap reads a SOL -> token buy with fees, tip and rent removed", () => {
+  const s = parseSwap(tx, W);
+  assert.equal(s.sold.mint, SOL);
+  assert.equal(s.sold.amount, 1);
+  assert.equal(s.bought.mint, BONK);
+  assert.equal(s.bought.amount, 1234.56789);
+  assert.deepEqual(s.fees, { network: 0.000005, priority: 0.00001, jito: 0.001 });
+  assert.deepEqual(s.dex, ["Jupiter"]);
+});
+
+test("parseSwap skips failed transactions and plain transfers", () => {
+  assert.equal(parseSwap({ ...tx, meta: { ...tx.meta, err: {} } }, W), null);
+  const send = { ...tx, meta: { ...tx.meta, postTokenBalances: [], postBalances: [5_000_000_000 - 15000 - 1_000_000 - 1_000_000_000, 0, 1_000_000_000, 0] } };
+  assert.equal(parseSwap(send, W), null);
+});
+
+test("summarize totals execution cost and fees", () => {
+  const row = (gave, got, feesUsd, likely = false) => ({ exec: { gaveUsd: gave, gotUsd: got, lossUsd: gave - got, lossPct: (gave - got) / gave }, feesUsd, fees: { priority: 0, jito: 0 }, dex: ["Jupiter"], sand: { checked: true, likely }, sig: String(gave) });
+  const s = summarize([row(100, 98, 0.5, true), row(200, 199, 0.5)]);
+  assert.equal(s.volume, 300);
+  assert.equal(s.execLoss, 3);
+  assert.equal(s.total, 4);
+  assert.equal(s.sandwiched, 1);
+  assert.equal(s.worst.sig, "100");
+});
