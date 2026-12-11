@@ -2,14 +2,18 @@
 import { useEffect, useState } from "react";
 
 const usd = (v, d = 2) => (v == null || !Number.isFinite(v) ? "–" : (v < 0 ? "−$" : "$") + Math.abs(v).toLocaleString("en-US", { minimumFractionDigits: d, maximumFractionDigits: d }));
-const pct = (v, d = 2) => (v == null || !Number.isFinite(v) ? "–" : (v * 100).toFixed(d) + "%");
-const num = (v) => (v >= 1000 ? v.toLocaleString("en-US", { maximumFractionDigits: 0 }) : v >= 1 ? v.toFixed(2) : v.toPrecision(3));
+const pct = (v, d = 2) => (v == null || !Number.isFinite(v) ? "–" : (v < 0 ? "−" : "") + Math.abs(v * 100).toFixed(d) + "%");
+const num = (v) => (v >= 1000 ? v.toLocaleString("en-US", { maximumFractionDigits: 0 }) : v >= 1 ? v.toLocaleString("en-US", { maximumFractionDigits: 2 }) : v.toPrecision(3));
+const sol = (v) => (v ? v.toFixed(6).replace(/0+$/, "").replace(/\.$/, "") + " SOL" : "0");
 const short = (a) => a.slice(0, 4) + "…" + a.slice(-4);
 const when = (t) => new Date(t * 1000).toLocaleString("en-US", { month: "short", day: "numeric", hour: "2-digit", minute: "2-digit" });
 const EX = [["Active trader", "C6CAxTMVfTcSNYQCeus2JN3eM18t35NXBd3zcmybShLx"]];
+const Sun = () => <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" aria-hidden><circle cx="12" cy="12" r="4" /><path d="M12 2v2M12 20v2M4.9 4.9l1.4 1.4M17.7 17.7l1.4 1.4M2 12h2M20 12h2M4.9 19.1l1.4-1.4M17.7 6.3l1.4-1.4" /></svg>;
+const Moon = () => <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" aria-hidden><path d="M21 12.8A9 9 0 1 1 11.2 3a7 7 0 0 0 9.8 9.8z" /></svg>;
 
 export default function Home() {
   const [w, setW] = useState(""), [res, setRes] = useState(null), [busy, setBusy] = useState(false), [err, setErr] = useState("");
+  const [theme, setTheme] = useState("dark");
   async function go(addr) {
     const a = (addr ?? w).trim(); if (!a) return;
     setW(a); setBusy(true); setErr(""); setRes(null);
@@ -20,90 +24,146 @@ export default function Home() {
     } catch { setErr("Could not reach the server. Try again."); }
     setBusy(false);
   }
-  useEffect(() => { const q = new URLSearchParams(location.search).get("wallet"); if (q) go(q); }, []);
-  const sym = (m) => res?.tokens?.[m]?.symbol || short(m);
+  useEffect(() => {
+    setTheme(document.documentElement.dataset.theme || "dark");
+    const q = new URLSearchParams(location.search).get("wallet"); if (q) go(q);
+  }, []);
+  const toggle = () => { const t = theme === "dark" ? "light" : "dark"; setTheme(t); document.documentElement.dataset.theme = t; try { localStorage.setItem("sr.theme", t); } catch {} };
+  // Read-only: Phantom only shares the public address; nothing is ever signed here.
+  async function connect() {
+    const p = window.phantom?.solana || window.solana;
+    if (!p) { window.open("https://phantom.app/ul/browse/" + encodeURIComponent(location.href), "_blank"); return; }
+    try { const r = await p.connect(); go(r.publicKey.toString()); } catch {}
+  }
 
   return (
     <>
       <header className="top">
         <a className="brand" href="/"><i className="mark" aria-hidden /> Swap Receipt <em>by ZeroBots</em></a>
-        <nav><a className="ghost btn" href="#how">How it works</a></nav>
+        <nav>
+          <a className="ghost btn navlink" href="#how">How it works</a>
+          <button className="ghost icon" onClick={toggle} aria-label={theme === "dark" ? "Switch to light theme" : "Switch to dark theme"}>{theme === "dark" ? <Sun /> : <Moon />}</button>
+          <button className="ghost" onClick={connect} title="Read-only: shares your public address. Never asks you to sign.">Use my wallet</button>
+        </nav>
       </header>
+
       <main>
         <section className="hero">
+          <p className="eyebrow">CoinGecko API × Solana</p>
           <h1>What did your swaps <span>really cost?</span></h1>
-          <p className="sub">Paste a Solana wallet. For each recent swap you get the price you got against the market price that minute, the fees and tips you paid, and whether a bot sandwiched you. Every number links to its source.</p>
+          <p className="sub">Paste a Solana wallet. Every swap from the last 30 days gets a receipt: the price you got against the market that minute, the fees and tips you paid, and whether a bot sandwiched you.</p>
           <form className="ask" onSubmit={(e) => { e.preventDefault(); go(); }}>
             <label htmlFor="w" className="sr">Solana wallet address</label>
             <input id="w" value={w} onChange={(e) => setW(e.target.value)} placeholder="Solana wallet address" autoComplete="off" spellCheck={false} />
-            <button disabled={busy}>{busy ? "Reading swaps…" : "Get receipt"}</button>
+            <button disabled={busy}>{busy ? "Reading…" : "Get receipt"}</button>
           </form>
-          <p className="ex">Try: {EX.map(([n, a]) => <button key={a} className="chip" type="button" onClick={() => go(a)}>{n}</button>)}</p>
+          <p className="ex">Try {EX.map(([n, a]) => <button key={a} className="chip" type="button" onClick={() => go(a)}>{n}</button>)}</p>
+          <ul className="trio">
+            <li><b>Price vs market</b><span>Your fill against CoinGecko's 1-minute pool candle</span></li>
+            <li><b>Fees and tips</b><span>Network fee, priority fee and Jito tip, from the transaction</span></li>
+            <li><b>Sandwich check</b><span>Same-slot trades in the pool, from CoinGecko trade data</span></li>
+          </ul>
         </section>
 
-        {busy && <p className="loading" role="status">Reading the last 30 days of swaps from Solana, then pricing each one against CoinGecko's 1-minute pool candles… (about 20 s)</p>}
+        {busy && <div className="card loading" role="status">Reading the last 30 days of swaps from Solana and pricing each one against CoinGecko's 1-minute candles. About 20 seconds.</div>}
         {err && <p className="err" role="alert">{err}</p>}
-
-        {res && <Receipt r={res} sym={sym} />}
+        {res && <Receipt r={res} />}
 
         <section id="how" className="card how">
           <h3>How the numbers are made</h3>
-          <p><b>Swaps.</b> We read the wallet's recent transactions from Solana and keep the simple swaps: one token out, one token in. Fees, priority fees and Jito tips come from the transaction itself.</p>
-          <p><b>Price vs market.</b> Both sides are priced with the CoinGecko onchain 1-minute candle of each token's main pool, at the swap's minute. Market value given minus market value received is the execution cost: DEX fee, price impact and slippage together. The range shows the best and worst the minute's high and low allow, so you can see how sure the number is.</p>
-          <p><b>Sandwiches.</b> We look at CoinGecko's trades in the same pool within one slot of your swap. One wallet trading your direction and the opposite direction around you is the sandwich pattern. It is a strong sign, not proof.</p>
-          <p><b>Limits.</b> A negative cost means you filled better than the minute's average. Multi-hop routes, transfers and LP moves are skipped. This is information, not financial advice.</p>
+          <div className="steps">
+            <div><i>1</i><b>Swaps</b><p>We read the wallet's recent transactions from Solana and keep the simple swaps: one token out, one token in. Network fee, priority fee and Jito tip come from the transaction itself.</p></div>
+            <div><i>2</i><b>Price vs market</b><p>Both sides are priced with the CoinGecko onchain 1-minute candle of each token's main pool at the swap's minute. Market value given minus market value received is the execution cost: DEX fee, price impact and slippage together. The range uses the minute's high and low, so you can see how sure the number is.</p></div>
+            <div><i>3</i><b>Sandwich check</b><p>We read CoinGecko's trades in the same pool within one slot of your swap. One wallet trading your direction and the opposite direction around you is the sandwich pattern. A strong sign, not proof.</p></div>
+          </div>
+          <p className="meta">A negative cost means you filled better than the minute's average. Multi-hop routes are priced end to end; transfers and LP moves are skipped. Information, not financial advice.</p>
         </section>
       </main>
-      <footer className="foot">Data: CoinGecko API (onchain pools, OHLCV, trades) and Solana RPC · <a href="https://github.com/zero-bots/swap-receipt">Source (MIT)</a> · <a href="https://zerobots.network">ZeroBots</a></footer>
+      <footer>Data: <a href="https://www.coingecko.com/en/api">CoinGecko API</a> (onchain pools, 1-minute OHLCV, trades) and Solana RPC · <a href="https://github.com/zero-bots/swap-receipt">Source (MIT)</a> · <a href="https://zerobots.network">ZeroBots</a></footer>
     </>
   );
 }
 
-function Receipt({ r, sym }) {
-  const s = r.summary;
-  if (!r.rows.length) return <p className="err">No simple swaps found in this wallet's last 30 days ({r.scanned} transactions read).</p>;
+function Tok({ m, t }) {
+  const x = t[m];
+  return <span className="tok">{x?.image ? <img src={x.image} alt="" width="18" height="18" /> : <i aria-hidden />}{x?.symbol || short(m)}</span>;
+}
+
+function Receipt({ r }) {
+  const [tab, setTab] = useState("swaps");
+  const s = r.summary, t = r.tokens || {};
+  if (!r.rows.length) return <p className="err">No simple swaps in this wallet's last 30 days ({r.scanned} transactions read).</p>;
+  const better = s.total < 0;
+  const parts = [["Price vs market", Math.max(s.execLoss, 0), "lime"], ["Fees and tips", s.fees, "amber"]];
+  const sumParts = parts.reduce((a, p) => a + p[1], 0) || 1;
   return (
-    <>
+    <div className="result">
       <section className="grid">
         <div className="card paper">
-          <p className="mono dim">SWAP RECEIPT · {short(r.wallet)} · last 30 days</p>
-          <div className="big"><span>{s.total < 0 ? "Better than market by" : "Hidden cost"}</span><b>{usd(Math.abs(s.total))}</b><em>{pct(Math.abs(s.pct))} of {usd(s.volume, 0)} swapped</em></div>
+          <p className="mono dim small">SWAP RECEIPT · {short(r.wallet)} · LAST 30 DAYS</p>
+          <div className="big">
+            <span>{better ? "Better than market by" : "Hidden cost"}</span>
+            <b>{usd(Math.abs(s.total))}</b>
+            <em>{pct(Math.abs(s.pct))} of {usd(s.volume, 0)} swapped in {s.priced} swaps</em>
+          </div>
+          {!better && <div className="bar" aria-hidden>{parts.map(([n, v, c]) => <span key={n} className={c} style={{ width: (v / sumParts) * 100 + "%" }} />)}</div>}
           <dl className="lines mono">
-            <dt>Price vs market</dt><dd>{usd(s.execLoss)}</dd>
-            <dt>Network + priority fees, tips</dt><dd>{usd(s.fees)}</dd>
-            <dt>Priority fees (SOL)</dt><dd>{s.sol.priority.toFixed(5)}</dd>
-            <dt>Jito tips (SOL)</dt><dd>{s.sol.jito.toFixed(5)}</dd>
-            <dt>Likely sandwiched</dt><dd>{s.sandwiched} of {s.checked} checked</dd>
-            <dt>Swaps priced</dt><dd>{s.priced} of {s.swaps}</dd>
+            <div><dt><i className="dot lime" />Price vs market</dt><dd>{usd(s.execLoss)}</dd></div>
+            <div><dt><i className="dot amber" />Fees and tips</dt><dd>{usd(s.fees)}</dd></div>
+            <div><dt>Priority fees</dt><dd>{sol(s.sol.priority)}</dd></div>
+            <div><dt>Jito tips</dt><dd>{sol(s.sol.jito)}</dd></div>
+            <div><dt>Likely sandwiched</dt><dd className={s.sandwiched ? "bad" : ""}>{s.sandwiched} of {s.checked} checked</dd></div>
           </dl>
-          <p className="mono dim">Priced with CoinGecko 1-minute pool candles · {new Date(r.at * 1000).toUTCString().slice(5, 22)} UTC</p>
+          <p className="mono dim small">Priced with CoinGecko 1-minute pool candles · {new Date(r.at * 1000).toUTCString().slice(5, 22)} UTC</p>
         </div>
         <div className="card">
           <h3>What to change</h3>
           {r.advice.map((a) => <p key={a} className="tip">{a}</p>)}
-          <h4>By route</h4>
-          <table className="t"><thead><tr><th>DEX</th><th>Swaps</th><th>Swapped</th><th>Cost</th></tr></thead>
-            <tbody>{Object.entries(s.dexes).sort((a, b) => b[1].gave - a[1].gave).map(([d, o]) => <tr key={d}><td>{d}</td><td>{o.n}</td><td>{usd(o.gave, 0)}</td><td>{pct(o.loss / o.gave)}</td></tr>)}</tbody></table>
+          {s.worst && <><h4>Most expensive swap</h4><p className="worst"><b className="mono">{pct(s.worst.lossPct)}</b> <span className="dim">({usd(s.worst.lossUsd)})</span> <a href={"#" + s.worst.sig.slice(0, 12)} onClick={() => setTab("swaps")}>see it</a></p></>}
         </div>
       </section>
-      <section className="card">
-        <h3>Every swap <small>newest first</small></h3>
-        <div className="scroll"><table className="t">
-          <thead><tr><th>When</th><th>Swap</th><th>Route</th><th>Market value in → out</th><th>Cost</th><th>Range</th><th>Fees</th><th>Bots</th><th>Sources</th></tr></thead>
-          <tbody>{r.rows.map((x) => (
-            <tr key={x.sig}>
-              <td className="nowrap">{when(x.time)}</td>
-              <td className="nowrap mono">{num(x.sold.amount)} {sym(x.sold.mint)} → {num(x.bought.amount)} {sym(x.bought.mint)}</td>
-              <td>{x.dex.join(" + ") || "–"}</td>
-              <td className="mono nowrap">{x.exec ? `${usd(x.exec.gaveUsd)} → ${usd(x.exec.gotUsd)}` : "not priced"}</td>
-              <td className={"mono " + (x.exec?.lossPct > 0.02 ? "bad" : "")}>{x.exec ? pct(x.exec.lossPct) : "–"}</td>
-              <td className="mono dim nowrap">{x.exec ? `${pct(x.exec.band[0], 1)} … ${pct(x.exec.band[1], 1)}` : ""}</td>
-              <td className="mono">{usd(x.feesUsd, 3)}</td>
-              <td>{x.sand?.likely ? <span className="pill high" title={"Wallet " + x.sand.attacker}>sandwiched</span> : x.sand?.checked ? <span className="pill ok">clean</span> : <span className="dim">–</span>}</td>
-              <td className="nowrap"><a href={x.sources.tx} target="_blank" rel="noreferrer">tx</a>{x.sources.candle && <> · <a href={x.sources.candle} target="_blank" rel="noreferrer">candle</a></>}{x.sources.trades && <> · <a href={x.sources.trades} target="_blank" rel="noreferrer">pool</a></>}</td>
-            </tr>))}</tbody>
-        </table></div>
-      </section>
-    </>
+
+      <div className="tabs" role="tablist">
+        {[["swaps", `Swaps (${r.rows.length})`], ["routes", "By route"]].map(([k, n]) => <button key={k} role="tab" aria-selected={tab === k} className={tab === k ? "on" : ""} onClick={() => setTab(k)}>{n}</button>)}
+      </div>
+
+      {tab === "swaps" && <section className="swaps">{r.rows.map((x) => <Swap key={x.sig} x={x} t={t} />)}</section>}
+      {tab === "routes" && (
+        <section className="card">
+          <h3>By route <small>a swap routed through two DEXes counts for both</small></h3>
+          <div className="scroll"><table className="nw">
+            <thead><tr><th>DEX</th><th className="r">Swaps</th><th className="r">Swapped</th><th className="r">Cost</th></tr></thead>
+            <tbody>{Object.entries(s.dexes).sort((a, b) => b[1].gave - a[1].gave).map(([d, o]) => <tr key={d}><td>{d}</td><td className="r mono">{o.n}</td><td className="r mono">{usd(o.gave, 0)}</td><td className="r mono">{pct(o.loss / o.gave)}</td></tr>)}</tbody>
+          </table></div>
+        </section>
+      )}
+    </div>
+  );
+}
+
+function Swap({ x, t }) {
+  const e = x.exec, bad = e?.lossPct > 0.02;
+  return (
+    <article className={"card swap" + (x.sand?.likely ? " hot" : "")} id={x.sig.slice(0, 12)}>
+      <header>
+        <span className="dim small">{when(x.time)}</span>
+        <span className="chips">{x.dex.map((d) => <span key={d} className="pill info">{d}</span>)}
+          {x.sand?.likely ? <span className="pill high" title={"Wallet " + x.sand.attacker}>Sandwiched</span> : x.sand?.inPool ? <span className="pill ok">No sandwich</span> : null}</span>
+      </header>
+      <p className="pair"><span className="mono">{num(x.sold.amount)}</span> <Tok m={x.sold.mint} t={t} /> <span className="arrow">→</span> <span className="mono">{num(x.bought.amount)}</span> <Tok m={x.bought.mint} t={t} /></p>
+      <dl className="lines mono">
+        <div><dt>Market value given</dt><dd>{e ? usd(e.gaveUsd) : "not priced"}</dd></div>
+        <div><dt>Market value received</dt><dd>{e ? usd(e.gotUsd) : "–"}</dd></div>
+        <div className="total"><dt>Execution cost</dt><dd className={bad ? "bad" : ""}>{e ? `${usd(e.lossUsd)} · ${pct(e.lossPct)}` : "–"}</dd></div>
+        {e && <div><dt>Range in that minute</dt><dd className="dim">{pct(e.band[0], 1)} to {pct(e.band[1], 1)}</dd></div>}
+        <div><dt>Fees and tips</dt><dd>{usd(x.feesUsd, 4)}</dd></div>
+        <div><dt className="dim">network · priority · Jito</dt><dd className="dim">{sol(x.fees.network)} · {sol(x.fees.priority)} · {sol(x.fees.jito)}</dd></div>
+      </dl>
+      <p className="srcs">
+        <a className="src" href={x.sources.tx} target="_blank" rel="noreferrer">Transaction ↗</a>
+        {x.sources.candle && <a className="src" href={x.sources.candle} target="_blank" rel="noreferrer">1-min candle ↗</a>}
+        {x.sources.trades && <a className="src" href={x.sources.trades} target="_blank" rel="noreferrer">Pool trades ↗</a>}
+      </p>
+    </article>
   );
 }
