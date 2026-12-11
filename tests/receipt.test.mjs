@@ -62,3 +62,13 @@ test("score loses points for cost, sandwiches and failed transactions", async ()
   assert.equal(s.value, 100 - 20 - 10 - 3);
   assert.equal(s.why.length, 3);
 });
+
+import { facts, grounded } from "../lib/ask.js";
+test("ask: facts keep numbers only and grounding rejects invented figures", () => {
+  const F = facts({ summary: { swaps: 3, priced: 3, volume: 1000, execLoss: 2, fees: 1, total: 3, pct: 0.003, sol: { priority: 0.001, jito: 0 }, sandwiched: 0, checked: 2, dexes: { "<script>": { n: 1, gave: 5, loss: 0 }, Raydium: { n: 2, gave: 995, loss: 2 } } }, score: { value: 82 } });
+  assert.ok(!F.some((f) => f.label.includes("<script>")));
+  assert.equal(F.find((f) => f.label === "Total hidden cost").value, "$3.00");
+  assert.ok(grounded("You lost $3.00 in total [F6].", F).ok);
+  assert.ok(!grounded("You lost $4.00 [F6].", F).ok);
+  assert.ok(!grounded("You lost $3.00.", F).ok);
+});

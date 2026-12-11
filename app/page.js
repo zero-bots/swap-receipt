@@ -132,7 +132,7 @@ function Receipt({ r }) {
       </section>
 
       <div className="tabs" role="tablist">
-        {[["swaps", `Swaps (${r.rows.length})`], ["patterns", "Patterns"], ["routes", "By route"]].map(([k, n]) => <button key={k} role="tab" aria-selected={tab === k} className={tab === k ? "on" : ""} onClick={() => setTab(k)}>{n}</button>)}
+        {[["swaps", `Swaps (${r.rows.length})`], ["patterns", "Patterns"], ["routes", "By route"], ["ask", "Ask AI"]].map(([k, n]) => <button key={k} role="tab" aria-selected={tab === k} className={tab === k ? "on" : ""} onClick={() => setTab(k)}>{n}</button>)}
       </div>
 
       {tab === "swaps" && <>
@@ -140,6 +140,7 @@ function Receipt({ r }) {
         <p className="more">{shown < r.rows.length && <button className="ghost" onClick={() => setShown(shown + 12)}>Show more swaps</button>}<button className="ghost" onClick={() => csv(r)}>Download CSV</button></p>
       </>}
       {tab === "patterns" && <Patterns s={s} />}
+      {tab === "ask" && <Ask r={r} />}
       {tab === "routes" && (
         <section className="card">
           <h3>By route <small>a swap routed through two DEXes counts for both</small></h3>
@@ -150,6 +151,35 @@ function Receipt({ r }) {
         </section>
       )}
     </div>
+  );
+}
+
+// Answers only from this receipt's numbers; the server rejects any figure that is not in its facts.
+function Ask({ r }) {
+  const [q, setQ] = useState(""), [a, setA] = useState(null), [busy, setBusy] = useState(false);
+  const go = async (e) => {
+    e?.preventDefault(); if (!q.trim()) return;
+    setBusy(true); setA(null);
+    const { rows, ...lite } = r;
+    const x = await fetch("/api/ask", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ question: q, receipt: lite }) }).then((y) => y.json()).catch(() => ({ error: "Network error." }));
+    setA(x); setBusy(false);
+  };
+  const cite = (text) => text.split(/(\[F\d+\])/).map((p, i) => {
+    const f = /^\[(F\d+)\]$/.test(p) && a.facts?.find((z) => "[" + z.id + "]" === p);
+    return f ? <sup key={i} className="cite" title={f.label + ": " + f.value}>{f.id}</sup> : p;
+  });
+  return (
+    <section className="card">
+      <h3>Ask AI <small>answers only from this receipt; every number is checked</small></h3>
+      <form className="ask small" onSubmit={go}>
+        <label htmlFor="askq" className="sr">Question about this receipt</label>
+        <input id="askq" value={q} onChange={(e) => setQ(e.target.value)} placeholder="e.g. Why is my hidden cost so high?" maxLength={300} />
+        <button disabled={busy}>{busy ? "…" : "Ask"}</button>
+      </form>
+      <p className="ex">{["Where did I lose the most?", "Am I overpaying priority fees?", "Was I sandwiched?"].map((x) => <button key={x} className="chip" onClick={() => setQ(x)}>{x}</button>)}</p>
+      {a && <div className="tip">{a.error ? a.error : cite(a.answer)}</div>}
+      {a?.facts && <details className="small dim"><summary>Facts the AI could use</summary><ul>{a.facts.map((f) => <li key={f.id}><b>{f.id}</b> {f.label}: {f.value}</li>)}</ul></details>}
+    </section>
   );
 }
 
