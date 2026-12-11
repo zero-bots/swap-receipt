@@ -17,9 +17,10 @@ export default function Home() {
   async function go(addr, d = days) {
     const a = (addr ?? w).trim(); if (!a) return;
     setW(a); setBusy(true); setErr(""); setRes(null);
-    history.replaceState(null, "", "?wallet=" + a + (d !== 30 ? "&days=" + d : ""));
+    const isTx = a.length > 60; // signatures are 87-88 chars, addresses 32-44
+    history.replaceState(null, "", isTx ? "?tx=" + a : "?wallet=" + a + (d !== 30 ? "&days=" + d : ""));
     try {
-      const r = await fetch("/api/receipt?wallet=" + encodeURIComponent(a) + "&days=" + d).then((x) => x.json());
+      const r = await fetch(isTx ? "/api/receipt?tx=" + encodeURIComponent(a) : "/api/receipt?wallet=" + encodeURIComponent(a) + "&days=" + d).then((x) => x.json());
       if (r.error) setErr(r.error); else setRes(r);
     } catch { setErr("Could not reach the server. Try again."); }
     setBusy(false);
@@ -27,7 +28,7 @@ export default function Home() {
   useEffect(() => {
     setTheme(document.documentElement.dataset.theme || "dark");
     const P = new URLSearchParams(location.search), d = [7, 30, 90].includes(+P.get("days")) ? +P.get("days") : 30;
-    setDays(d); const q = P.get("wallet"); if (q) go(q, d);
+    setDays(d); const q = P.get("tx") || P.get("wallet"); if (q) go(q, d);
   }, []);
   const toggle = () => { const t = theme === "dark" ? "light" : "dark"; setTheme(t); document.documentElement.dataset.theme = t; try { localStorage.setItem("sr.theme", t); } catch {} };
   // Read-only: Phantom only shares the public address; nothing is ever signed here.
@@ -55,8 +56,8 @@ export default function Home() {
           <h1>What did your swaps <span>really cost?</span></h1>
           <p className="sub">Paste a Solana wallet. Every swap from the last 30 days gets a receipt: the price you got against the market that minute, the fees and tips you paid, and whether a bot sandwiched you.</p>
           <form className="ask" onSubmit={(e) => { e.preventDefault(); go(); }}>
-            <label htmlFor="w" className="sr">Solana wallet address</label>
-            <input id="w" value={w} onChange={(e) => setW(e.target.value)} placeholder="Solana wallet address" autoComplete="off" spellCheck={false} />
+            <label htmlFor="w" className="sr">Solana wallet address or swap transaction</label>
+            <input id="w" value={w} onChange={(e) => setW(e.target.value)} placeholder="Solana wallet or swap transaction" autoComplete="off" spellCheck={false} />
             <button disabled={busy}>{busy ? "Reading…" : "Get receipt"}</button>
           </form>
           <p className="ex" role="radiogroup" aria-label="Period">Period {[7, 30, 90].map((d) => <button key={d} type="button" role="radio" aria-checked={days === d} className={"chip" + (days === d ? " on" : "")} onClick={() => { setDays(d); if (w.trim()) go(w, d); }}>{d} days</button>)}</p>
@@ -110,7 +111,7 @@ function Receipt({ r }) {
     <div className="result">
       <section className="grid">
         <div className="card paper">
-          <p className="mono dim small">SWAP RECEIPT · {short(r.wallet)} · LAST {r.days || 30} DAYS</p>
+          <p className="mono dim small">SWAP RECEIPT · {short(r.wallet)} · {r.tx ? "ONE SWAP" : `LAST ${r.days || 30} DAYS`}</p>
           <div className="big">
             <span>{better ? "Better than market by" : "Hidden cost"}</span>
             <b>{usd(Math.abs(s.total))}</b>
@@ -125,7 +126,7 @@ function Receipt({ r }) {
             <div><dt>Likely sandwiched</dt><dd className={s.sandwiched ? "bad" : ""}>{s.sandwiched} of {s.checked} checked</dd></div>
             {s.backruns > 0 && <div><dt>Possible back-runs</dt><dd>{s.backruns}</dd></div>}
             {s.mevPools > 0 && <div><dt>Swaps in bot-heavy pools</dt><dd>{s.mevPools}</dd></div>}
-            {r.failed && <div><dt>Failed transactions</dt><dd>{r.failed.count} · {sol(r.failed.feesSol)} wasted</dd></div>}
+            {r.failed && !r.tx && <div><dt>Failed transactions</dt><dd>{r.failed.count} · {sol(r.failed.feesSol)} wasted</dd></div>}
           </dl>
           <Share r={r} />
           <p className="mono dim small">Up to the latest 100 transactions · priced with CoinGecko 1-minute pool candles · <a href="https://www.coingecko.com/en/api" target="_blank" rel="noreferrer">Data provided by CoinGecko</a> · {new Date(r.at * 1000).toUTCString().slice(5, 22)} UTC</p>
@@ -142,7 +143,7 @@ function Receipt({ r }) {
         </div>
       </section>
 
-      <Compare r={r} />
+      {!r.tx && <Compare r={r} />}
 
       <div className="tabs" role="tablist">
         {[["swaps", `Swaps (${r.rows.length})`], ["patterns", "Patterns"], ["routes", "By route"], ["ask", "Ask AI"]].map(([k, n]) => <button key={k} role="tab" aria-selected={tab === k} className={tab === k ? "on" : ""} onClick={() => setTab(k)}>{n}</button>)}
@@ -256,7 +257,7 @@ function BeforeSwap() {
           <td><a href={p.page} target="_blank" rel="noreferrer">{p.name}</a> <small className="dim">{p.dex}</small>{p.address === o.best && <span className="pill ok">lowest cost</span>}</td>
           <td className="r mono">{usd(p.liq, 0)}</td><td className="r mono">{pct(p.a.medianCost)}</td><td className="r mono">{pct(p.a.p90Cost)}</td>
           <td className="r mono">{p.a.sandwiched} of {p.a.trades}</td><td className="r mono"><b>{p.slip == null ? "–" : pct(p.slip, 1)}</b></td></tr>)}</tbody></table></div>}
-      {pools.some((p) => p.a.cases.length) && <div className="cases"><b>Recent trades that look sandwiched</b>{pools.flatMap((p) => p.a.cases.map((c) => <p key={c.tx} className="mono small"><a href={"https://solscan.io/tx/" + c.tx} target="_blank" rel="noreferrer">{c.kind} {usd(c.usd)}</a> in {p.name} · bot <a href={"https://solscan.io/account/" + c.bot} target="_blank" rel="noreferrer">{short(c.bot)}</a> bought and sold around it</p>))}</div>}
+      {pools.some((p) => p.a.cases.length) && <div className="cases"><b>Recent trades that look sandwiched</b>{pools.flatMap((p) => p.a.cases.map((c) => <p key={c.tx} className="mono small"><a href={"https://solscan.io/tx/" + c.tx} target="_blank" rel="noreferrer">{c.kind} {usd(c.usd)}</a> in {p.name} · bot <a href={"https://solscan.io/account/" + c.bot} target="_blank" rel="noreferrer">{short(c.bot)}</a> bought and sold around it · <a href={"/?tx=" + c.tx}>receipt</a></p>))}</div>}
       {pools.length > 0 && <ul className="tips">{[...new Set(pools.flatMap((p) => p.tips))].map((x) => <li key={x}>{x}</li>)}</ul>}
       {pools.length > 0 && <p className="mono dim small">Cost of a fill = its price per token against the other fills in the same minute, from each pool's last {pools[0].a.trades} trades (about {pools[0].a.spanMin} min). Based on {pools.map((p) => p.a.similar).join(" / ")} {side} fills{pools.every((p) => p.a.sizeMatched) ? " near your size" : ""}. <a href={pools[0].source} target="_blank" rel="noreferrer">Trades source</a> · Data provided by CoinGecko · Not financial advice.</p>}
       {o && !o.error && !pools.length && <p className="meta">No recent trades found in this token's pools.</p>}
