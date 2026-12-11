@@ -200,17 +200,26 @@ function Watch({ w }) {
   return u ? <a className="ghost btn" href={`https://t.me/${u}?start=${w}`} target="_blank" rel="noreferrer">Daily alerts on Telegram</a> : null;
 }
 
-const TgIcon = () => <svg width="26" height="26" viewBox="0 0 24 24" aria-hidden><path fill="currentColor" d="M21.9 4.3 18.7 19.5c-.2 1-.9 1.3-1.7.8l-4.8-3.5-2.3 2.2c-.3.3-.5.5-1 .5l.3-4.9 8.9-8c.4-.3-.1-.5-.6-.2l-11 6.9-4.7-1.5c-1-.3-1-1 .2-1.5L20.5 3c.9-.3 1.6.2 1.4 1.3z" /></svg>;
+const TgIcon = () => <svg width="30" height="30" viewBox="0 0 24 24" aria-hidden><path fill="#fff" d="M20.7 4.6 17.8 18.6c-.2 1-.8 1.2-1.6.8l-4.4-3.3-2.1 2c-.2.2-.4.4-.9.4l.3-4.5 8.2-7.4c.4-.3-.1-.5-.6-.2L6.6 12.8l-4.3-1.4c-.9-.3-.9-.9.2-1.4L19.4 3.4c.8-.3 1.5.2 1.3 1.2z" /></svg>;
 
-// Floating Telegram button with a dismissible tip bubble (remembered in localStorage).
+// Floating Telegram button: app-icon style, an iMessage-like tip after ~2 s (typing dots first), a few gentle pulses.
+// The tip's dismissal is remembered; motion stops on click/close and respects prefers-reduced-motion (CSS).
 function TgFab() {
-  const [tip, setTip] = useState(false);
-  useEffect(() => { try { if (!localStorage.getItem("sr.tgtip")) { const t = setTimeout(() => setTip(true), 1500); return () => clearTimeout(t); } } catch {} }, []);
-  const close = () => { setTip(false); try { localStorage.setItem("sr.tgtip", "1"); } catch {} };
+  const [tip, setTip] = useState(0), [calm, setCalm] = useState(false); // tip: 0 hidden, 1 typing, 2 text
+  useEffect(() => {
+    let seen = false; try { seen = !!localStorage.getItem("sr.tgtip"); } catch {}
+    if (seen) return;
+    const a = setTimeout(() => setTip(1), 2000), b = setTimeout(() => setTip(2), 3200);
+    return () => { clearTimeout(a); clearTimeout(b); };
+  }, []);
+  const close = () => { setTip(0); setCalm(true); try { localStorage.setItem("sr.tgtip", "1"); } catch {} };
   return (
     <div className="tgfab no-print">
-      {tip && <div className="tgtip" role="status"><a href="https://t.me/ZeroBotsReceiptBot" target="_blank" rel="noreferrer">🔔 Get daily swap-cost and sandwich alerts on Telegram</a><button aria-label="Close" onClick={close}>×</button></div>}
-      <a className="tgbtn" href="https://t.me/ZeroBotsReceiptBot" target="_blank" rel="noreferrer" aria-label="Open the Swap Receipt bot on Telegram"><TgIcon /></a>
+      {tip > 0 && <div className="tgtip" role="status">
+        {tip === 1 ? <span className="dots" aria-label="typing"><i /><i /><i /></span>
+          : <a href="https://t.me/ZeroBotsReceiptBot" target="_blank" rel="noreferrer" onClick={close}>🔔 Get daily swap-cost and sandwich alerts on Telegram</a>}
+        <button aria-label="Close" onClick={close}>×</button></div>}
+      <a className={"tgbtn" + (calm ? " calm" : "")} href="https://t.me/ZeroBotsReceiptBot" target="_blank" rel="noreferrer" onClick={close} aria-label="Open the Swap Receipt bot on Telegram"><TgIcon /></a>
     </div>
   );
 }
