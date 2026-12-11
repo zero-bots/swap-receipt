@@ -21,6 +21,9 @@ export async function GET(req) {
   if (u.searchParams.get("setup")) {
     const r = await tg("setWebhook", { url: `${u.origin}/api/tg`, secret_token: tgSecret(), allowed_updates: ["message"] });
     await tg("setMyCommands", { commands: [["watch", "Daily summary for a wallet"], ["check", "Last 24 hours now"], ["list", "Your watched wallets"], ["unwatch", "Stop watching a wallet"]].map(([command, description]) => ({ command, description })) });
+    await tg("setMyName", { name: "Swap Receipt by ZeroBots" });
+    await tg("setMyShortDescription", { short_description: "What did your Solana swaps really cost? Price vs market, fees and sandwich alerts. Read-only. receipt.zerobots.network" });
+    await tg("setMyDescription", { description: "Swap Receipt checks a Solana wallet's swaps against the market price that minute (CoinGecko 1-minute candles), adds up fees and Jito tips, and flags likely sandwich attacks.\n\n/check <wallet> last 24 hours now\n/watch <wallet> daily summary\n\nRead-only: it never asks for keys, seed phrases or signatures. Information, not financial advice." });
     return Response.json({ ok: !!r?.ok });
   }
   const me = await tg("getMe", {});
