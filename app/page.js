@@ -157,7 +157,8 @@ function Swap({ x, t }) {
         <div className="total"><dt>Execution cost</dt><dd className={bad ? "bad" : ""}>{e ? `${usd(e.lossUsd)} · ${pct(e.lossPct)}` : "–"}</dd></div>
         {e && <div><dt>Range in that minute</dt><dd className="dim">{pct(e.band[0], 1)} to {pct(e.band[1], 1)}</dd></div>}
         <div><dt>Fees and tips</dt><dd>{usd(x.feesUsd, 4)}</dd></div>
-        <div><dt className="dim">network · priority · Jito</dt><dd className="dim">{sol(x.fees.network)} · {sol(x.fees.priority)} · {sol(x.fees.jito)}</dd></div>
+        <div><dt className="dim">Priority fee</dt><dd className="dim">{sol(x.fees.priority)}</dd></div>
+        {x.fees.jito > 0 && <div><dt className="dim">Jito tip</dt><dd className="dim">{sol(x.fees.jito)}</dd></div>}
       </dl>
       <p className="srcs">
         <a className="src" href={x.sources.tx} target="_blank" rel="noreferrer">Transaction ↗</a>
