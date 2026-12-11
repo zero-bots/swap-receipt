@@ -92,3 +92,19 @@ test("digest shows the receipt's own numbers and handles empty and unchecked cas
   assert.match(digest({ wallet: W, summary: { priced: 1, volume: 5, total: 0, pct: 0, execLoss: 0, fees: 0, sandwiched: 0, checked: 0, sol: {} }, score: { value: 100 } }, 1).text, /No swaps eligible/);
   assert.match(digest({ wallet: W, summary: { priced: 0 } }, 1).text, /No swaps found/);
 });
+
+import { analyze, victims, slippage } from "../lib/pretrade.js";
+test("pretrade: sandwich pattern, fill cost and slippage", () => {
+  const M = "TOKEN", U = "USDC";
+  const tr = (h, w, slot, kind, usd, amt, t) => ({ tx_hash: h, tx_from_address: w, block_number: slot, kind, volume_in_usd: String(usd), block_timestamp: new Date(t * 1000).toISOString(),
+    from_token_address: kind === "buy" ? U : M, to_token_address: kind === "buy" ? M : U, from_token_amount: String(kind === "buy" ? usd : amt), to_token_amount: String(kind === "buy" ? amt : usd) });
+  const rows = [
+    tr("b1", "BOT", 100, "buy", 1000, 1000, 0), tr("v", "ME", 100, "buy", 500, 490, 0), tr("b2", "BOT", 101, "sell", 1010, 1000, 1),
+    tr("x1", "A", 200, "buy", 100, 100, 10), tr("x2", "B", 201, "buy", 100, 100, 20), tr("x3", "C", 202, "buy", 100, 98, 30),
+  ];
+  assert.deepEqual([...victims(rows)], ["v"]);
+  const a = analyze(rows, M, { usd: 100, side: "buy" });
+  assert.equal(a.sandwiched, 1);
+  assert.ok(a.worstCost > 0.01, "the 98-token fill paid ~2% more than the others");
+  assert.ok(slippage(a) >= 0.001 && slippage(a) <= 0.05);
+});

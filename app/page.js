@@ -42,6 +42,7 @@ export default function Home() {
       <header className="top">
         <a className="brand" href="/"><i className="mark" aria-hidden /> Swap Receipt <em>by ZeroBots</em></a>
         <nav>
+          <a className="ghost btn navlink" href="#before">Before you swap</a>
           <a className="ghost btn navlink" href="#how">How it works</a>
           <button className="ghost icon" onClick={toggle} aria-label={theme === "dark" ? "Switch to light theme" : "Switch to dark theme"}>{theme === "dark" ? <Sun /> : <Moon />}</button>
           <button className="ghost" onClick={connect} title="Read-only: shares your public address. Never asks you to sign.">Use my wallet</button>
@@ -70,6 +71,8 @@ export default function Home() {
         {busy && <div className="card loading" role="status">Reading the last 30 days of swaps from Solana and pricing each one against CoinGecko's 1-minute candles. About 20 seconds.</div>}
         {err && <p className="err" role="alert">{err}</p>}
         {res && <Receipt r={res} />}
+
+        <BeforeSwap />
 
         <Bots />
 
@@ -125,7 +128,7 @@ function Receipt({ r }) {
             {r.failed && <div><dt>Failed transactions</dt><dd>{r.failed.count} · {sol(r.failed.feesSol)} wasted</dd></div>}
           </dl>
           <Share r={r} />
-          <p className="mono dim small">Up to the latest 100 transactions · priced with CoinGecko 1-minute pool candles · {new Date(r.at * 1000).toUTCString().slice(5, 22)} UTC</p>
+          <p className="mono dim small">Up to the latest 100 transactions · priced with CoinGecko 1-minute pool candles · <a href="https://www.coingecko.com/en/api" target="_blank" rel="noreferrer">Data provided by CoinGecko</a> · {new Date(r.at * 1000).toUTCString().slice(5, 22)} UTC</p>
         </div>
         <div className="card">
           <div className="scorebox">
@@ -221,6 +224,42 @@ function TgFab() {
         <button aria-label="Close" onClick={close}>×</button></div>}
       <a className={"tgbtn" + (calm ? " calm" : "")} href="https://t.me/ZeroBotsReceiptBot" target="_blank" rel="noreferrer" onClick={close} aria-label="Open the Swap Receipt bot on Telegram"><TgIcon /></a>
     </div>
+  );
+}
+
+const TOKS = [["BONK", "DezXAZ8z7PnrnRJjz3wXBoRgixCa6xjnB7YaB1pPB263"], ["JUP", "JUPyiwrYJFskUPiHa7hkeR8VUtAeFoSYbKedZNsDvCN"], ["WIF", "EKpQGSJtjMFqKZ9KQanSqYXRcF8fBopzLHYxdM65zcjm"]];
+// Before you swap: what similar fills in this token's top pools paid, sandwiches among recent trades, and a slippage limit.
+function BeforeSwap() {
+  const [t, setT] = useState(""), [amt, setAmt] = useState("500"), [side, setSide] = useState("buy"), [o, setO] = useState(null), [busy, setBusy] = useState(false);
+  const go = async (e, tok) => {
+    e?.preventDefault(); const m = (tok ?? t).trim(); if (!m) return;
+    setT(m); setBusy(true); setO(null);
+    setO(await fetch(`/api/pretrade?token=${encodeURIComponent(m)}&usd=${encodeURIComponent(amt)}&side=${side}`).then((x) => x.json()).catch(() => ({ error: "Network error." })));
+    setBusy(false);
+  };
+  const pools = o?.pools?.filter((p) => p.a) || [];
+  return (
+    <section id="before" className="card before no-print">
+      <h3>Before you swap <small>what similar trades just paid in this token's pools</small></h3>
+      <form className="ask small pre" onSubmit={go}>
+        <label htmlFor="tok" className="sr">Token address</label>
+        <input id="tok" value={t} onChange={(e) => setT(e.target.value)} placeholder="Token address (mint)" autoComplete="off" spellCheck={false} />
+        <label htmlFor="amt" className="sr">Amount in USD</label>
+        <input id="amt" className="amt" inputMode="decimal" value={amt} onChange={(e) => setAmt(e.target.value.replace(/[^\d.]/g, ""))} aria-label="Amount in USD" />
+        <select value={side} onChange={(e) => setSide(e.target.value)} aria-label="Buy or sell"><option value="buy">Buy</option><option value="sell">Sell</option></select>
+        <button disabled={busy}>{busy ? "Checking…" : "Check"}</button>
+      </form>
+      <p className="ex">Try {TOKS.map(([n, m]) => <button key={m} className="chip" type="button" onClick={() => go(null, m)}>{n}</button>)}</p>
+      {o?.error && <p className="err">{o.error}</p>}
+      {pools.length > 0 && <div className="scroll"><table className="nw"><thead><tr><th>Pool</th><th className="r">Liquidity</th><th className="r">Typical cost</th><th className="r">Bad fills (90th pct)</th><th className="r">Sandwiched</th><th className="r">Slippage limit</th></tr></thead>
+        <tbody>{pools.map((p) => <tr key={p.address} className={p.address === o.best ? "best" : ""}>
+          <td><a href={p.page} target="_blank" rel="noreferrer">{p.name}</a> <small className="dim">{p.dex}</small>{p.address === o.best && <span className="pill ok">lowest cost</span>}</td>
+          <td className="r mono">{usd(p.liq, 0)}</td><td className="r mono">{pct(p.a.medianCost)}</td><td className="r mono">{pct(p.a.p90Cost)}</td>
+          <td className="r mono">{p.a.sandwiched} of {p.a.trades}</td><td className="r mono"><b>{p.slip == null ? "–" : pct(p.slip, 1)}</b></td></tr>)}</tbody></table></div>}
+      {pools.length > 0 && <ul className="tips">{[...new Set(pools.flatMap((p) => p.tips))].map((x) => <li key={x}>{x}</li>)}</ul>}
+      {pools.length > 0 && <p className="mono dim small">Cost of a fill = its price per token against the other fills in the same minute, from each pool's last {pools[0].a.trades} trades (about {pools[0].a.spanMin} min). Based on {pools.map((p) => p.a.similar).join(" / ")} {side} fills{pools.every((p) => p.a.sizeMatched) ? " near your size" : ""}. <a href={pools[0].source} target="_blank" rel="noreferrer">Trades source</a> · Data provided by CoinGecko · Not financial advice.</p>}
+      {o && !o.error && !pools.length && <p className="meta">No recent trades found in this token's pools.</p>}
+    </section>
   );
 }
 

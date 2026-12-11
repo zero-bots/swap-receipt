@@ -7,6 +7,11 @@
 - Free JSON API: https://receipt.zerobots.network/docs
 - Demo video (2 min): https://youtu.be/oaqGzW3ixdc
 
+| Receipt (desktop) | Phone |
+|---|---|
+| ![Receipt, desktop, dark](docs/x/desktop_dark.png) | ![Receipt, phone](docs/x/mobile_dark.png) |
+| ![Receipt, desktop, light](docs/x/desktop_light.png) | ![Telegram daily report](docs/x/telegram.png) |
+
 Built for the Long Tail hackathon (CoinGecko API × Solana), Trading & Financial Markets track.
 
 ## What is new
