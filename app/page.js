@@ -443,8 +443,9 @@ function Insights({ i, t }) {
       </div>
       <div className="card">
         <h3>Cost by token</h3>
-        <table><thead><tr><th>Token</th><th className="r">Swaps</th><th className="r">Swapped</th><th className="r">Cost</th></tr></thead>
-          <tbody>{i.tokens.slice(0, 8).map((x) => <tr key={x.k}><td>{sym(x.k)}</td><td className="r mono">{x.n}</td><td className="r mono">{usd(x.gave, 0)}</td><td className="r mono">{usd(x.loss)} · {pct(x.pct)}</td></tr>)}</tbody></table>
+        <div className="scroll"><table className="nw"><thead><tr><th>Token</th><th className="r">Swaps</th><th className="r">Cost</th><th className="r">Avg buy</th><th className="r">Avg sell</th><th className="r">Now</th></tr></thead>
+          <tbody>{i.tokens.slice(0, 8).map((x) => { const P = (v) => v == null ? "–" : usd(v, v < 0.01 ? 8 : v < 1 ? 5 : 2), now = t?.[x.k]?.price ?? null; return <tr key={x.k}><td>{sym(x.k)}</td><td className="r mono">{x.n}</td><td className="r mono">{usd(x.loss)} · {pct(x.pct)}</td><td className="r mono">{P(x.avgBuy)}</td><td className="r mono">{P(x.avgSell)}</td><td className={"r mono" + (x.avgBuy && now ? (now < x.avgBuy ? " bad" : "") : "")}>{P(now)}</td></tr>; })}</tbody></table></div>
+        <p className="meta">Average price = USD market value of what you gave (buys) or got (sells), divided by the token amount, at each swap's minute. Now = CoinGecko price.</p>
       </div>
       {i.days.length > 1 && <div className="card">
         <h3>Cost trend <small>hidden cost as % of value swapped, per UTC day</small></h3>

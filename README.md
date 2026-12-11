@@ -59,6 +59,7 @@ Paste a transaction signature instead of a wallet to get the receipt for that si
 [@ZeroBotsReceiptBot](https://t.me/ZeroBotsReceiptBot) sends the same receipt to Telegram.
 - `/check <wallet>`: the last 24 hours, now.
 - `/watch <wallet>`: a daily report around 01:00 UTC, with the change since the previous report, and an hourly check that alerts once for each new swap that looks sandwiched (a GitHub Actions schedule calls `/api/cron?job=sandwich`). Up to 3 wallets per chat.
+- `/webhook <https URL>`: also POST each sandwich alert as JSON to your own URL (public https only). `/webhook off` stops it.
 - `/list`, `/unwatch <wallet>`, `/help`.
 
 The bot is read-only. It never asks for keys, seed phrases or signatures. Watched wallets are stored in Upstash Redis.
@@ -67,7 +68,7 @@ The site also keeps a public board of sandwich bots caught by receipts. Each vic
 
 ## More in this build
 
-- **Insights tab:** best and worst fill, your price against other fills in the same pool within 20 s, cost by token, cost per day, round trips (a token sold and bought back within 24 h), stablecoin swaps that cost over 0.2%.
+- **Insights tab:** best and worst fill, your price against other fills in the same pool within 20 s, cost by token with average buy and sell price against today's price, cost per day, round trips (a token sold and bought back within 24 h), stablecoin swaps that cost over 0.2%.
 - **On the receipt:** lost on sandwiched swaps, hidden cost per year at this pace, and these swaps valued at today's prices against holding.
 - **Before you swap:** token checklist (red / amber / green with reasons), one order vs five from Jupiter quotes, calmest hour, each pool's price against the others.
 - **Several wallets:** up to 5 in one receipt, with a per-wallet table.

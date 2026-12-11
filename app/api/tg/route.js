@@ -1,3 +1,4 @@
+import { hookUrl } from "../../../lib/hook.js";
 import { after } from "next/server";
 import { tg, say, tgOn, tgSecret } from "../../../lib/tg.js";
 import { kv, kvOn } from "../../../lib/kv.js";
@@ -8,7 +9,7 @@ export const dynamic = "force-dynamic";
 export const maxDuration = 60;
 const ADDR = /^[1-9A-HJ-NP-Za-km-z]{32,44}$/;
 const MAX_PER_CHAT = 3, MAX_TOTAL = 200;
-const COMMANDS = [["check", "Last 24h receipt for a wallet"], ["watch", "Daily report for a wallet"], ["list", "Your watched wallets"], ["unwatch", "Stop a daily report"], ["help", "How to use the bot"]];
+const COMMANDS = [["check", "Last 24h receipt for a wallet"], ["watch", "Daily report for a wallet"], ["list", "Your watched wallets"], ["unwatch", "Stop a daily report"], ["webhook", "Also POST sandwich alerts to your URL"], ["help", "How to use the bot"]];
 
 // GET: bot username for the site's link; ?setup=1 (re)registers webhook, commands and profile texts (idempotent).
 export async function GET(req) {
@@ -72,6 +73,14 @@ async function run(chat, cmd, w) {
       await say(chat, d.text, d.buttons);
     });
     return;
+  }
+  if (cmd === "/webhook") {
+    if (!kvOn) return send("Webhooks are not available right now.");
+    if (/^(off|stop|none)$/i.test(w)) { await kv("DEL", `sr:hook:${chat}`); return send("🔕 Webhook removed."); }
+    const u = hookUrl(w);
+    if (!u) return send("Send a public https URL, like:\n/webhook <code>https://example.com/hook</code>\n\n/webhook off to remove it.");
+    await kv("SET", `sr:hook:${chat}`, u);
+    return send(`🔗 Sandwich alerts for your watched wallets will also be POSTed as JSON to\n<code>${u}</code>\n\n/webhook off to stop.`);
   }
   if (cmd === "/unwatch") {
     if (!ADDR.test(w)) return bad(cmd);

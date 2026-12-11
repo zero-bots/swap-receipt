@@ -37,6 +37,10 @@ export async function GET(req) {
       await say(c, `🥪 <b>Sandwich alert</b> · <code>${short(w)}</code>\n\nA swap in the last 24h looks sandwiched: bot <code>${short(x.sand.attacker)}</code> traded just before and after it in the same pool.${loss}`,
         [[{ text: "📄 See this swap", url: `${SITE}/?tx=${x.sig}` }, { text: "🔎 Solscan", url: `https://solscan.io/tx/${x.sig}` }]]);
       sent++;
+      const hook = await kv("GET", `sr:hook:${c}`);
+      // redirect: "manual" so a public URL cannot bounce the request to an internal host.
+      if (hook) await fetch(hook, { method: "POST", redirect: "manual", signal: AbortSignal.timeout(4000), headers: { "content-type": "application/json", "user-agent": "SwapReceipt/1.0" },
+        body: JSON.stringify({ event: "sandwich", wallet: w, tx: x.sig, time: x.time, bot: x.sand.attacker, lossUsd: Number.isFinite(x.exec?.lossUsd) ? x.exec.lossUsd : null, receipt: `${SITE}/?tx=${x.sig}` }) }).catch(() => {});
     }
   });
   return Response.json({ job: hourly ? "sandwich" : "daily", wallets: cache.size, sent });

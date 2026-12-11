@@ -142,3 +142,9 @@ test("insights: round trips, stable anomalies, by token and by day", () => {
   assert.equal(i.days.length, 2);
   assert.equal(i.worst.sig, "b");
 });
+
+test("webhook URL: public https only", async () => {
+  const { hookUrl } = await import("../lib/hook.js");
+  assert.ok(hookUrl("https://example.com/hook"));
+  for (const u of ["http://example.com", "https://127.0.0.1/x", "https://localhost/x", "https://a.internal/x", "https://example.com:8443/x", "https://[::1]/x", "https://u:p@example.com"]) assert.equal(hookUrl(u), null, u);
+});

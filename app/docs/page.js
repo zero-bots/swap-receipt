@@ -28,7 +28,7 @@ curl "https://receipt.zerobots.network/api/receipt?wallet=C6CAxTMVfTcSNYQCeus2JN
       <Code>{`GET https://receipt.zerobots.network/api/receipt?wallet=<a>,<b>,<c>&days=30`}</Code>
       <p>Up to 5 wallets in one receipt: rows merged and summed, plus <span className="mono">perWallet</span> (swaps, volume, hidden cost, score for each).</p>
       <h2>Insights</h2>
-      <p>Every receipt also has <span className="mono">summary.insights</span>, computed from its own rows: best and worst fill; cost by token; cost per UTC day; round trips (sold and bought back within 24 h, with the change in the token you started with); stablecoin swaps that cost over 0.2%; and <span className="mono">crowd</span>, your price against other fills of the same token, same direction, in the same pool within 20 seconds.</p>
+      <p>Every receipt also has <span className="mono">summary.insights</span>, computed from its own rows: best and worst fill; cost by token with average buy and sell price; cost per UTC day; round trips (sold and bought back within 24 h, with the change in the token you started with); stablecoin swaps that cost over 0.2%; and <span className="mono">crowd</span>, your price against other fills of the same token, same direction, in the same pool within 20 seconds.</p>
       <h2>Before you swap</h2>
       <Code>{`GET https://receipt.zerobots.network/api/pretrade?token=<mint>&usd=500&side=buy
 
@@ -47,7 +47,7 @@ claude mcp add --transport http swap-receipt https://receipt.zerobots.network/ap
       <Code>{`<img src="https://receipt.zerobots.network/api/card?wallet=<address>&days=30" width="600" alt="Swap receipt">`}</Code>
       <p>A 1200×630 PNG of the receipt's headline numbers, for posts or any web page. Cached 1 hour.</p>
       <h2>Sandwich alerts</h2>
-      <p>In Telegram, <a href="https://t.me/ZeroBotsReceiptBot">@ZeroBotsReceiptBot</a> <span className="mono">/watch &lt;wallet&gt;</span> sends a daily report and, once an hour, an alert for each new swap that looks sandwiched.</p>
+      <p>In Telegram, <a href="https://t.me/ZeroBotsReceiptBot">@ZeroBotsReceiptBot</a> <span className="mono">/watch &lt;wallet&gt;</span> sends a daily report and, once an hour, an alert for each new swap that looks sandwiched. <span className="mono">/webhook https://…</span> also POSTs each alert as JSON: <span className="mono">{`{ event: "sandwich", wallet, tx, time, bot, lossUsd, receipt }`}</span>. Public https URLs only.</p>
       <h2>Ask about a receipt</h2>
       <Code>{`POST https://receipt.zerobots.network/api/ask
 content-type: application/json
