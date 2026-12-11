@@ -69,14 +69,16 @@ export default function Home() {
         {err && <p className="err" role="alert">{err}</p>}
         {res && <Receipt r={res} />}
 
-        <section id="how" className="card how">
-          <h3>How the numbers are made</h3>
+        <section id="how" className="how">
+          <p className="eyebrow">Method</p>
+          <h2>How the numbers are made</h2>
+          <p className="lead">Three public sources, no guesswork. Every number on a receipt links back to where it came from.</p>
           <div className="steps">
-            <div><i>1</i><b>Swaps</b><p>We read the wallet's recent transactions from Solana and keep the simple swaps: one token out, one token in. Network fee, priority fee and Jito tip come from the transaction itself.</p></div>
-            <div><i>2</i><b>Price vs market</b><p>Both sides are priced with the CoinGecko onchain 1-minute candle of each token's main pool at the swap's minute. Market value given minus market value received is the execution cost: DEX fee, price impact and slippage together. The range uses the minute's high and low, so you can see how sure the number is.</p></div>
-            <div><i>3</i><b>Sandwich check</b><p>We read CoinGecko's trades in the same pool within one slot of your swap. One wallet trading your direction and the opposite direction around you is the sandwich pattern. A strong sign, not proof.</p></div>
+            <div className="card step"><i>1</i><b>Find the swaps</b><p>We read the wallet's last 30 days of transactions from Solana and keep the simple swaps: one token out, one token in.</p><small>Network fee, priority fee and Jito tip come straight from the transaction.</small><span className="src">Solana RPC</span></div>
+            <div className="card step"><i>2</i><b>Price vs market</b><p>Both sides are priced with the CoinGecko 1-minute candle of each token's main pool at the swap's minute. Value given minus value received is your execution cost.</p><small>That covers the DEX fee, price impact and slippage. The range uses the minute's high and low.</small><span className="src">CoinGecko OHLCV</span></div>
+            <div className="card step"><i>3</i><b>Sandwich check</b><p>We read the pool's trades within one slot of your swap. One wallet trading your way before you and the other way after you is the sandwich pattern.</p><small>A strong sign, not proof.</small><span className="src">CoinGecko pool trades</span></div>
           </div>
-          <p className="meta">A negative cost means you filled better than the minute's average. Multi-hop routes are priced end to end; transfers and LP moves are skipped. Information, not financial advice.</p>
+          <p className="note">A negative cost means you filled better than the minute's average. Transfers and LP moves are skipped. Information, not financial advice.</p>
         </section>
       </main>
       <footer>Data: <a href="https://www.coingecko.com/en/api">CoinGecko API</a> (onchain pools, 1-minute OHLCV, trades) and Solana RPC · <a href="https://github.com/zero-bots/swap-receipt">Source (MIT)</a> · <a href="https://zerobots.network">ZeroBots</a></footer>
