@@ -436,7 +436,7 @@ function Insights({ i, t }) {
   return (
     <section className="grid">
       <div className="card">
-        <h3>Best and worst fill</h3>
+        <h3>Best and worst fill <small>cost vs the market price that minute; negative = better than market</small></h3>
         {i.best && <p>Best: <b className="mono">{pct(i.best.lossPct)}</b> ({usd(i.best.lossUsd)}) · {tx(i.best)} · {when(i.best.time)}</p>}
         {i.worst && <p>Worst: <b className="mono bad">{pct(i.worst.lossPct)}</b> ({usd(i.worst.lossUsd)}) · {tx(i.worst)} · {when(i.worst.time)}</p>}
         {i.crowd && <><h4>You vs others in the same pool</h4><p>On {i.crowd.n} swaps we found other fills of the same token, same direction, within 20 seconds. You got a better price than their median on <b>{i.crowd.better} of {i.crowd.n}</b>; your typical gap was <b className="mono">{(i.crowd.median > 0 ? "+" : "") + pct(i.crowd.median)}</b> (positive = you paid more).</p></>}
@@ -451,7 +451,7 @@ function Insights({ i, t }) {
         <div className="trend">{i.days.map((d) => <div key={d.k} title={`${d.k}: ${pct(d.pct)} on ${usd(d.gave, 0)} (${d.n} swaps)`}><i className={d.pct > 0 ? "" : "neg"} style={{ height: 4 + 60 * (Math.abs(d.pct || 0) / mx) + "px" }} /><small>{d.k.slice(5)}</small></div>)}</div>
       </div>}
       <div className="card">
-        <h3>Round trips <small>sold and bought back within 24 h</small></h3>
+        <h3>Round trips <small>a token sold and bought back (same amount) within 24 h</small></h3>
         {i.trips.length ? <ul className="list">{i.trips.map((x) => <li key={x.out}>{sym(x.mint)} out and back in {x.minutes} min: <b className={"mono" + (x.change < 0 ? " bad" : "")}>{(x.change > 0 ? "+" : "") + pct(x.change)}</b>{x.usd != null && <> ({usd(x.usd)})</>} · execution cost and fees {usd(x.costUsd)}</li>)}</ul> : <p className="dim">None found in these swaps.</p>}
         <h4>Stablecoin swaps that cost over 0.2%</h4>
         {i.stable.length ? <ul className="list">{i.stable.map((x) => <li key={x.sig}>{tx(x)}: <b className="mono bad">{pct(x.lossPct)}</b> ({usd(x.lossUsd)})</li>)}</ul> : <p className="dim">None. USDC ↔ USDT swaps here cost under 0.2%.</p>}
