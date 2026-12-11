@@ -67,7 +67,7 @@ function Receipt({ r, sym }) {
       <section className="grid">
         <div className="card paper">
           <p className="mono dim">SWAP RECEIPT · {short(r.wallet)} · last 30 days</p>
-          <div className="big"><span>Hidden cost</span><b>{usd(s.total)}</b><em>{pct(s.pct)} of {usd(s.volume, 0)} swapped</em></div>
+          <div className="big"><span>{s.total < 0 ? "Better than market by" : "Hidden cost"}</span><b>{usd(Math.abs(s.total))}</b><em>{pct(Math.abs(s.pct))} of {usd(s.volume, 0)} swapped</em></div>
           <dl className="lines mono">
             <dt>Price vs market</dt><dd>{usd(s.execLoss)}</dd>
             <dt>Network + priority fees, tips</dt><dd>{usd(s.fees)}</dd>
