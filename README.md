@@ -58,12 +58,23 @@ Paste a transaction signature instead of a wallet to get the receipt for that si
 
 [@ZeroBotsReceiptBot](https://t.me/ZeroBotsReceiptBot) sends the same receipt to Telegram.
 - `/check <wallet>`: the last 24 hours, now.
-- `/watch <wallet>`: a daily report around 01:00 UTC, with the change since the previous report. Up to 3 wallets per chat.
+- `/watch <wallet>`: a daily report around 01:00 UTC, with the change since the previous report, and an hourly check that alerts once for each new swap that looks sandwiched (a GitHub Actions schedule calls `/api/cron?job=sandwich`). Up to 3 wallets per chat.
 - `/list`, `/unwatch <wallet>`, `/help`.
 
 The bot is read-only. It never asks for keys, seed phrases or signatures. Watched wallets are stored in Upstash Redis.
 
 The site also keeps a public board of sandwich bots caught by receipts. Each victim swap is counted once, and only bot wallets are stored.
+
+## More in this build
+
+- **Insights tab:** best and worst fill, your price against other fills in the same pool within 20 s, cost by token, cost per day, round trips (a token sold and bought back within 24 h), stablecoin swaps that cost over 0.2%.
+- **On the receipt:** lost on sandwiched swaps, hidden cost per year at this pace, and these swaps valued at today's prices against holding.
+- **Before you swap:** token checklist (red / amber / green with reasons), one order vs five from Jupiter quotes, calmest hour, each pool's price against the others.
+- **Several wallets:** up to 5 in one receipt, with a per-wallet table.
+- **Bot-heavy pools:** trending Solana pools ranked by bot-like trades.
+- **Share card and embed:** `/api/card?wallet=…` returns a 1200×630 PNG.
+- **MCP server for AI agents:** `/api/mcp` with `estimate_swap_cost` and `swap_receipt`.
+- **Data sources** listed on [/docs](https://receipt.zerobots.network/docs#sources).
 
 ## How it uses the CoinGecko API
 
@@ -72,7 +83,12 @@ All market data comes from the CoinGecko onchain (GeckoTerminal) API, Pro plan:
 - `GET /onchain/networks/solana/pools/{pool}/ohlcv/minute?aggregate=1&before_timestamp=…`: the 1-minute candle at the swap's minute (price vs market and its range).
 - `GET /onchain/networks/solana/pools/{pool}/trades/range?from=…&to=…`: pool trades within ±20 s of the swap (sandwich, back-run, pool bot activity).
 - `GET /onchain/networks/solana/tokens/multi/{mints}`: token symbols and icons.
-- `GET /onchain/networks/solana/pools/{pool}/trades`: the last 300 trades of a token's top pools, for "Before you swap".
+- `GET /onchain/networks/solana/pools/{pool}/trades`: the last 300 trades of a token's top pools, for "Before you swap" and the bot-heavy pools board.
+- `GET /onchain/networks/solana/tokens/{mint}/info`: mint and freeze authority, honeypot flag, holders and top-10 share, GeckoTerminal score (token checklist).
+- `GET /onchain/networks/solana/pools/{pool}/ohlcv/hour`: median price swing inside each UTC hour over 7 days (calmest hour to trade, a proxy for slippage risk).
+- `GET /onchain/networks/solana/trending_pools`: the pools for the bot-heavy board.
+
+"One order or five?" uses the free Jupiter quote API at request time; it is labelled as a quote, not a past price.
 
 Without a key, the app falls back to the public API (last 24 hours of trades only, lower rate limits).
 
