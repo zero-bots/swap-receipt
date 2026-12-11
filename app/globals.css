@@ -208,3 +208,17 @@ th.r,td.r{text-align:right}
 .swaps{grid-template-columns:repeat(auto-fill,minmax(360px,1fr))}
 main{max-width:1240px}
 @media (max-width:860px){.how .steps{grid-template-columns:1fr}.how{margin-top:56px}.swaps{grid-template-columns:1fr}}
+.scorebox{display:flex;gap:16px;align-items:center;margin-bottom:18px;padding-bottom:16px;border-bottom:1px solid var(--line)}
+.ring{width:88px;height:88px;flex:none;font-family:var(--f-head)}
+.scorebox h3{margin:0 0 6px}
+.why{list-style:none;padding:0;margin:0;font-size:13px;color:var(--mute)}
+.why li{display:flex;gap:8px}.why b{font-family:var(--f-mono);color:var(--coral);min-width:28px}
+.tip.rent{border-left-color:var(--amber)}.tip.rent b{font-family:var(--f-mono)}
+.more{display:flex;gap:10px;justify-content:center;margin:22px 0 0;flex-wrap:wrap}
+.sand{border:1px solid color-mix(in srgb,var(--coral) 45%,var(--line));background:color-mix(in srgb,var(--coral) 8%,transparent);border-radius:12px;padding:10px 12px;font-size:13px}
+.sand b{color:var(--coral);margin-right:4px}.legs{display:flex;gap:6px;flex-wrap:wrap;margin-top:8px}
+.heat{display:grid;grid-template-columns:repeat(12,1fr);gap:6px}
+.heat div{aspect-ratio:1;border-radius:8px;background:var(--coral);display:grid;place-items:center}
+.heat div.good{background:var(--lime)}
+.heat span{font:600 10px var(--f-mono);color:var(--ink)}
+footer{max-width:1240px}

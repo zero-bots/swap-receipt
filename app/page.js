@@ -92,7 +92,7 @@ function Tok({ m, t }) {
 }
 
 function Receipt({ r }) {
-  const [tab, setTab] = useState("swaps");
+  const [tab, setTab] = useState("swaps"), [shown, setShown] = useState(12);
   const s = r.summary, t = r.tokens || {};
   if (!r.rows.length) return <p className="err">No simple swaps in this wallet's last 30 days ({r.scanned} transactions read).</p>;
   const better = s.total < 0;
@@ -115,10 +115,16 @@ function Receipt({ r }) {
             <div><dt>Priority fees</dt><dd>{sol(s.sol.priority)}</dd></div>
             <div><dt>Jito tips</dt><dd>{sol(s.sol.jito)}</dd></div>
             <div><dt>Likely sandwiched</dt><dd className={s.sandwiched ? "bad" : ""}>{s.sandwiched} of {s.checked} checked</dd></div>
+            {r.failed && <div><dt>Failed transactions</dt><dd>{r.failed.count} · {sol(r.failed.feesSol)} wasted</dd></div>}
           </dl>
           <p className="mono dim small">Priced with CoinGecko 1-minute pool candles · {new Date(r.at * 1000).toUTCString().slice(5, 22)} UTC</p>
         </div>
         <div className="card">
+          <div className="scorebox">
+            <Ring v={r.score.value} />
+            <div><h3>Execution score</h3><ul className="why">{r.score.why.length ? r.score.why.map(([d, t]) => <li key={t}><b>{d}</b>{t}</li>) : <li><b>0</b>Nothing cost points</li>}</ul></div>
+          </div>
+          {r.rent?.count > 0 && <p className="tip rent"><b>{sol(r.rent.sol)}</b> is locked in {r.rent.count} empty token account{r.rent.count > 1 ? "s" : ""}. Closing them (in Phantom, Solflare or sol-incinerator) gives it back.</p>}
           <h3>What to change</h3>
           {r.advice.map((a) => <p key={a} className="tip">{a}</p>)}
           {s.worst && <><h4>Most expensive swap</h4><p className="worst"><b className="mono">{pct(s.worst.lossPct)}</b> <span className="dim">({usd(s.worst.lossUsd)})</span> <a href={"#" + s.worst.sig.slice(0, 12)} onClick={() => setTab("swaps")}>see it</a></p></>}
@@ -126,10 +132,14 @@ function Receipt({ r }) {
       </section>
 
       <div className="tabs" role="tablist">
-        {[["swaps", `Swaps (${r.rows.length})`], ["routes", "By route"]].map(([k, n]) => <button key={k} role="tab" aria-selected={tab === k} className={tab === k ? "on" : ""} onClick={() => setTab(k)}>{n}</button>)}
+        {[["swaps", `Swaps (${r.rows.length})`], ["patterns", "Patterns"], ["routes", "By route"]].map(([k, n]) => <button key={k} role="tab" aria-selected={tab === k} className={tab === k ? "on" : ""} onClick={() => setTab(k)}>{n}</button>)}
       </div>
 
-      {tab === "swaps" && <section className="swaps">{r.rows.map((x) => <Swap key={x.sig} x={x} t={t} />)}</section>}
+      {tab === "swaps" && <>
+        <section className="swaps">{r.rows.slice(0, shown).map((x) => <Swap key={x.sig} x={x} t={t} />)}</section>
+        <p className="more">{shown < r.rows.length && <button className="ghost" onClick={() => setShown(shown + 12)}>Show more swaps</button>}<button className="ghost" onClick={() => csv(r)}>Download CSV</button></p>
+      </>}
+      {tab === "patterns" && <Patterns s={s} />}
       {tab === "routes" && (
         <section className="card">
           <h3>By route <small>a swap routed through two DEXes counts for both</small></h3>
@@ -162,6 +172,8 @@ function Swap({ x, t }) {
         <div><dt className="dim">Priority fee</dt><dd className="dim">{sol(x.fees.priority)}</dd></div>
         {x.fees.jito > 0 && <div><dt className="dim">Jito tip</dt><dd className="dim">{sol(x.fees.jito)}</dd></div>}
       </dl>
+      {x.sand?.likely && <div className="sand"><b>Sandwich pattern</b> Wallet <a href={"https://solscan.io/account/" + x.sand.attacker} target="_blank" rel="noreferrer">{short(x.sand.attacker)}</a> traded {x.sand.legs.length} times in this pool within one slot of you{x.sand.botGross != null && <>, netting about {usd(x.sand.botGross)} at trade prices</>}.
+        <span className="legs">{x.sand.legs.map((l) => <a key={l.tx} className="src" href={"https://solscan.io/tx/" + l.tx} target="_blank" rel="noreferrer">{l.kind} {usd(l.usd, 0)} ↗</a>)}</span></div>}
       <p className="srcs">
         <a className="src" href={x.sources.tx} target="_blank" rel="noreferrer">Transaction ↗</a>
         {x.sources.candle && <a className="src" href={x.sources.candle} target="_blank" rel="noreferrer">1-min candle ↗</a>}
@@ -169,4 +181,37 @@ function Swap({ x, t }) {
       </p>
     </article>
   );
+}
+
+function Ring({ v }) {
+  const c = v >= 85 ? "var(--lime)" : v >= 60 ? "var(--amber)" : "var(--coral)";
+  return <svg className="ring" viewBox="0 0 80 80" role="img" aria-label={`Score ${v} out of 100`}><circle cx="40" cy="40" r="34" fill="none" stroke="var(--line)" strokeWidth="8" /><circle cx="40" cy="40" r="34" fill="none" stroke={c} strokeWidth="8" strokeLinecap="round" strokeDasharray={`${(v / 100) * 213.6} 213.6`} transform="rotate(-90 40 40)" /><text x="40" y="47" textAnchor="middle" fill="currentColor" fontSize="22" fontWeight="700">{v}</text></svg>;
+}
+
+function Patterns({ s }) {
+  const max = Math.max(0.0001, ...s.hours.map((h) => Math.abs(h.pct || 0)));
+  return (
+    <section className="grid">
+      <div className="card">
+        <h3>Cost by order size</h3>
+        <table><thead><tr><th>Size</th><th className="r">Swaps</th><th className="r">Swapped</th><th className="r">Cost</th></tr></thead>
+          <tbody>{s.sizes.map((b) => <tr key={b.name}><td>{b.name}</td><td className="r mono">{b.n}</td><td className="r mono">{usd(b.gave, 0)}</td><td className="r mono">{b.n ? pct(b.pct) : "–"}</td></tr>)}</tbody></table>
+        <p className="meta">Bigger orders usually move the price more. If one size row is much higher, split those orders.</p>
+      </div>
+      <div className="card">
+        <h3>Cost by hour <small>UTC, darker = costlier</small></h3>
+        <div className="heat">{s.hours.map((h) => <div key={h.h} title={h.n ? `${h.h}:00 UTC · ${h.n} swaps · ${pct(h.pct)}` : `${h.h}:00 UTC · no swaps`} style={{ opacity: h.n ? 0.25 + 0.75 * Math.abs(h.pct) / max : 0.08 }} className={h.pct < 0 ? "good" : ""}><span>{h.h}</span></div>)}</div>
+        <p className="meta">Hover a square for its numbers. Empty squares had no swaps.</p>
+      </div>
+    </section>
+  );
+}
+
+function csv(r) {
+  const head = ["time_utc", "tx", "sold_mint", "sold_amount", "bought_mint", "bought_amount", "route", "market_value_given_usd", "market_value_received_usd", "execution_cost_usd", "execution_cost_pct", "fees_usd", "priority_fee_sol", "jito_tip_sol", "sandwich"];
+  const rows = r.rows.map((x) => [new Date(x.time * 1000).toISOString(), x.sig, x.sold.mint, x.sold.amount, x.bought.mint, x.bought.amount, x.dex.join("+"), x.exec?.gaveUsd ?? "", x.exec?.gotUsd ?? "", x.exec?.lossUsd ?? "", x.exec?.lossPct ?? "", x.feesUsd ?? "", x.fees.priority, x.fees.jito, x.sand?.likely ? "likely" : x.sand?.inPool ? "no" : "not checked"]);
+  const text = [head, ...rows].map((a) => a.map((v) => `"${String(v).replace(/"/g, '""')}"`).join(",")).join("\n");
+  const a = document.createElement("a");
+  a.href = URL.createObjectURL(new Blob([text], { type: "text/csv" }));
+  a.download = `swap-receipt-${r.wallet.slice(0, 6)}.csv`; a.click();
 }

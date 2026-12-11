@@ -54,3 +54,11 @@ test("summarize totals execution cost and fees", () => {
   assert.equal(s.sandwiched, 1);
   assert.equal(s.worst.sig, "100");
 });
+
+test("score loses points for cost, sandwiches and failed transactions", async () => {
+  const { score } = await import("../lib/receipt.js");
+  assert.equal(score({ pct: 0, sandwiched: 0, volume: 0, fees: 0 }, { count: 0 }).value, 100);
+  const s = score({ pct: 0.002, sandwiched: 1, volume: 1000, fees: 0.1 }, { count: 3 });
+  assert.equal(s.value, 100 - 20 - 10 - 3);
+  assert.equal(s.why.length, 3);
+});
