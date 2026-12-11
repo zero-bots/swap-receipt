@@ -359,12 +359,32 @@ function Swap({ x, t }) {
         <span className="legs">{x.sand.legs.map((l) => <a key={l.tx} className="src" href={"https://solscan.io/tx/" + l.tx} target="_blank" rel="noreferrer">{l.kind} {usd(l.usd, 0)} ↗</a>)}</span></div>}
       {x.sand?.backrun && <div className="sand soft"><b>Possible back-run</b> Wallet <a href={"https://solscan.io/account/" + x.sand.backrun.wallet} target="_blank" rel="noreferrer">{short(x.sand.backrun.wallet)}</a> traded the other way in the same or next slot ({usd(x.sand.backrun.usd, 0)}). Order inside a slot is not public, so this is a hint, not proof. <a className="src" href={"https://solscan.io/tx/" + x.sand.backrun.tx} target="_blank" rel="noreferrer">trade ↗</a></div>}
       {x.sand?.poolMev?.share > 0 && <p className="meta">Pool bot activity: {pct(x.sand.poolMev.share, 0)} of {x.sand.poolMev.trades} trades around your swap came from wallets that bought and sold within one slot (a proxy for MEV bots).</p>}
+      {e && <CheckMath x={x} t={t} />}
       <p className="srcs">
         <a className="src" href={x.sources.tx} target="_blank" rel="noreferrer">Transaction ↗</a>
         {x.sources.candle && <a className="src" href={x.sources.candle} target="_blank" rel="noreferrer">1-min candle ↗</a>}
         {x.sources.trades && <a className="src" href={x.sources.trades} target="_blank" rel="noreferrer">Pool trades ↗</a>}
       </p>
     </article>
+  );
+}
+
+// "Check the math": every step from the raw inputs, so anyone can redo the receipt by hand.
+const GT = "https://api.geckoterminal.com/api/v2/networks/solana/pools/";
+function CheckMath({ x, t }) {
+  const sym = (m) => t?.[m]?.symbol || short(m), e = x.exec;
+  const side = (leg, p) => p && <li><span className="mono">{num(leg.amount)} {sym(leg.mint)} × {usd(p.mid, p.mid < 0.01 ? 8 : 4)}</span> = <b className="mono">{usd(leg.amount * p.mid)}</b>
+    <small>{p.pool ? <> · price = (high + low + close) / 3 of the 1-minute candle: {usd(p.h, p.h < 0.01 ? 8 : 4)}, {usd(p.l, p.l < 0.01 ? 8 : 4)} · <a href={`${GT}${p.pool}/ohlcv/minute?aggregate=1&limit=2&currency=usd&token=${leg.mint}&before_timestamp=${x.time}`} target="_blank" rel="noreferrer">candle ↗</a></> : " · stablecoin, counted at $1"}</small></li>;
+  const fsol = x.fees.network + x.fees.priority + x.fees.jito;
+  return (
+    <details className="math"><summary>Check the math</summary>
+      <ol>
+        {side(x.sold, x.prices.sold)}{side(x.bought, x.prices.bought)}
+        <li>Execution cost = given − received = <b className="mono">{usd(e.gaveUsd)} − {usd(e.gotUsd)} = {usd(e.lossUsd)}</b> ({pct(e.lossPct)} of {usd(e.gaveUsd)})</li>
+        <li>Fees = network {sol(x.fees.network)} + priority {sol(x.fees.priority)} + Jito {sol(x.fees.jito)} = {sol(fsol)}{x.feesUsd != null && fsol > 0 && <> × {usd(x.feesUsd / fsol)} per SOL = <b className="mono">{usd(x.feesUsd, 4)}</b></>}</li>
+        <li><small>Amounts are the wallet's token balance changes in the <a href={x.sources.tx} target="_blank" rel="noreferrer">transaction ↗</a>. The minute's range uses the best and worst prices inside each candle.</small></li>
+      </ol>
+    </details>
   );
 }
 
