@@ -1,0 +1,15 @@
+import { receipt } from "../../../lib/receipt.js";
+import { limiter, ipOf } from "../../../lib/limit.js";
+
+export const maxDuration = 60;
+const allow = limiter({ perHour: 20, perDay: 60, daily: 2000 });
+const ADDR = /^[1-9A-HJ-NP-Za-km-z]{32,44}$/;
+
+export async function GET(req) {
+  const w = new URL(req.url).searchParams.get("wallet")?.trim() || "";
+  if (!ADDR.test(w)) return Response.json({ error: "That is not a Solana wallet address." }, { status: 400 });
+  const why = allow(ipOf(req));
+  if (why) return Response.json({ error: "Too many receipts from here today. Try again later." }, { status: 429 });
+  const r = await receipt(w, { limit: 30 });
+  return Response.json(r, { status: r.error ? 502 : 200, headers: { "cache-control": "public, s-maxage=300" } });
+}
