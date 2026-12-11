@@ -24,12 +24,12 @@ export async function GET(req) {
   return new ImageResponse(
     <div style={{ width: "100%", height: "100%", display: "flex", flexDirection: "column", background: "#0E0E12", color: "#F4F1EA", padding: 56, fontFamily: "sans-serif" }}>
       <div style={{ display: "flex", justifyContent: "space-between", fontSize: 26, color: "#9a98a6" }}>
-        <div>SWAP RECEIPT · {w.slice(0, 4)}…{w.slice(-4)}</div><div>last {days} days</div>
+        <div>{`SWAP RECEIPT · ${w.slice(0, 4)}…${w.slice(-4)}`}</div><div>{`last ${days} days`}</div>
       </div>
-      <div style={{ display: "flex", fontSize: 34, marginTop: 34 }}>These swaps quietly cost</div>
+      <div style={{ display: "flex", fontSize: 34, marginTop: 34 }}>{(s.total || 0) < 0 ? "These swaps beat the market price by" : "These swaps quietly cost"}</div>
       <div style={{ display: "flex", alignItems: "baseline", marginTop: 6 }}>
-        <div style={{ fontSize: 120, color: "#FF6B5B" }}>{usd(s.total || 0)}</div>
-        <div style={{ fontSize: 40, color: "#9a98a6", marginLeft: 20 }}>{((s.pct || 0) * 100).toFixed(2)}% of {usd(s.volume || 0)}</div>
+        <div style={{ fontSize: 120, color: (s.total || 0) < 0 ? "#C6F432" : "#FF6B5B" }}>{usd(s.total || 0)}</div>
+        <div style={{ fontSize: 40, color: "#9a98a6", marginLeft: 20 }}>{`${((s.pct || 0) * 100).toFixed(2)}% of ${usd(s.volume || 0)}`}</div>
       </div>
       <div style={{ display: "flex", gap: 18, marginTop: 34 }}>
         {stat("Swaps", String(s.priced || 0))}
