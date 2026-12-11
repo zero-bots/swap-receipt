@@ -222,3 +222,12 @@ main{max-width:1240px}
 .heat div.good{background:var(--lime)}
 .heat span{font:600 10px var(--f-mono);color:var(--ink)}
 footer{max-width:1240px}
+.share{display:flex;flex-wrap:wrap;gap:8px;margin:14px 0 6px}
+.share .btn,.share button{font-size:13px;padding:7px 14px}
+.sand.soft{border-color:var(--line);background:transparent}
+@media print{
+  header.top,.hero,.how,footer,.tabs,.no-print,.more,.srcs{display:none!important}
+  body{background:#fff;color:#111}.card{break-inside:avoid;box-shadow:none}
+  main{max-width:none}
+}
+.sand.soft b{color:var(--amber)}

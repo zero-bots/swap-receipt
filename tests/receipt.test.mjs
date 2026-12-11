@@ -72,3 +72,11 @@ test("ask: facts keep numbers only and grounding rejects invented figures", () =
   assert.ok(!grounded("You lost $4.00 [F6].", F).ok);
   assert.ok(!grounded("You lost $3.00.", F).ok);
 });
+
+import { mevRate } from "../lib/receipt.js";
+test("mevRate counts trades by wallets that buy and sell within one slot", () => {
+  const t = (a, k, b) => ({ tx_from_address: a, kind: k, block_number: String(b) });
+  const r = mevRate([t("bot", "buy", 10), t("bot", "sell", 11), t("me", "buy", 10), t("x", "sell", 50)]);
+  assert.deepEqual(r, { trades: 4, roundTrip: 2, share: 0.5 });
+  assert.equal(mevRate([]), null);
+});

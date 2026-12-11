@@ -81,7 +81,7 @@ export default function Home() {
           <p className="note">A negative cost means you filled better than the minute's average. Transfers and LP moves are skipped. Information, not financial advice.</p>
         </section>
       </main>
-      <footer>Data: <a href="https://www.coingecko.com/en/api">CoinGecko API</a> (onchain pools, 1-minute OHLCV, trades) and Solana RPC · <a href="https://github.com/zero-bots/swap-receipt">Source (MIT)</a> · <a href="https://zerobots.network">ZeroBots</a></footer>
+      <footer>Data: <a href="https://www.coingecko.com/en/api">CoinGecko API</a> (onchain pools, 1-minute OHLCV, trades) and Solana RPC · <a href="/docs">API</a> · <a href="https://github.com/zero-bots/swap-receipt">Source (MIT)</a> · <a href="https://zerobots.network">ZeroBots</a></footer>
     </>
   );
 }
@@ -115,8 +115,11 @@ function Receipt({ r }) {
             <div><dt>Priority fees</dt><dd>{sol(s.sol.priority)}</dd></div>
             <div><dt>Jito tips</dt><dd>{sol(s.sol.jito)}</dd></div>
             <div><dt>Likely sandwiched</dt><dd className={s.sandwiched ? "bad" : ""}>{s.sandwiched} of {s.checked} checked</dd></div>
+            {s.backruns > 0 && <div><dt>Possible back-runs</dt><dd>{s.backruns}</dd></div>}
+            {s.mevPools > 0 && <div><dt>Swaps in bot-heavy pools</dt><dd>{s.mevPools}</dd></div>}
             {r.failed && <div><dt>Failed transactions</dt><dd>{r.failed.count} · {sol(r.failed.feesSol)} wasted</dd></div>}
           </dl>
+          <Share r={r} />
           <p className="mono dim small">Priced with CoinGecko 1-minute pool candles · {new Date(r.at * 1000).toUTCString().slice(5, 22)} UTC</p>
         </div>
         <div className="card">
@@ -130,6 +133,8 @@ function Receipt({ r }) {
           {s.worst && <><h4>Most expensive swap</h4><p className="worst"><b className="mono">{pct(s.worst.lossPct)}</b> <span className="dim">({usd(s.worst.lossUsd)})</span> <a href={"#" + s.worst.sig.slice(0, 12)} onClick={() => setTab("swaps")}>see it</a></p></>}
         </div>
       </section>
+
+      <Compare r={r} />
 
       <div className="tabs" role="tablist">
         {[["swaps", `Swaps (${r.rows.length})`], ["patterns", "Patterns"], ["routes", "By route"], ["ask", "Ask AI"]].map(([k, n]) => <button key={k} role="tab" aria-selected={tab === k} className={tab === k ? "on" : ""} onClick={() => setTab(k)}>{n}</button>)}
@@ -183,6 +188,62 @@ function Ask({ r }) {
   );
 }
 
+function Share({ r }) {
+  const [done, setDone] = useState("");
+  const s = r.summary, link = `${location.origin}/?wallet=${r.wallet}`;
+  const line = s.total < 0 ? `My Solana swaps filled ${usd(-s.total)} better than market over ${s.priced} swaps.` : `My Solana swaps cost ${usd(s.total)} more than market (${pct(s.pct)}) over ${s.priced} swaps.`;
+  const copy = async () => { try { await navigator.clipboard.writeText(link); setDone("Link copied"); } catch { setDone(link); } };
+  return (
+    <p className="share no-print">
+      <button className="ghost" onClick={copy}>{done || "Copy link"}</button>
+      <a className="ghost btn" href={"https://x.com/intent/post?text=" + encodeURIComponent(line + " Score " + r.score.value + "/100. Check yours:") + "&url=" + encodeURIComponent(link)} target="_blank" rel="noreferrer">Post on X</a>
+      <button className="ghost" onClick={() => card(r)}>Download image</button>
+      <button className="ghost" onClick={() => print()}>Save as PDF</button>
+    </p>
+  );
+}
+
+// Share image drawn in the browser from the receipt on screen (1200×675, X card size).
+function card(r) {
+  const s = r.summary, c = document.createElement("canvas"); c.width = 1200; c.height = 675;
+  const g = c.getContext("2d"), f = (w, z) => `${w} ${z}px ui-sans-serif, system-ui, sans-serif`;
+  g.fillStyle = "#0A0C0F"; g.fillRect(0, 0, 1200, 675);
+  g.fillStyle = "#F4F1EA"; g.fillRect(70, 60, 620, 555);
+  g.fillStyle = "#555"; g.font = f(600, 18); g.fillText(`SWAP RECEIPT · ${short(r.wallet)} · LAST 30 DAYS`, 105, 110);
+  g.fillStyle = "#111"; g.font = f(500, 30); g.fillText(s.total < 0 ? "Better than market by" : "Hidden cost", 105, 175);
+  g.font = f(800, 96); g.fillText(usd(Math.abs(s.total)), 105, 275);
+  g.fillStyle = "#555"; g.font = f(500, 24); g.fillText(`${pct(Math.abs(s.pct))} of ${usd(s.volume, 0)} in ${s.priced} swaps`, 105, 320);
+  const L = [["Price vs market", usd(s.execLoss)], ["Fees and tips", usd(s.fees)], ["Likely sandwiched", `${s.sandwiched} of ${s.checked}`], ["Execution score", `${r.score.value}/100`]];
+  g.font = f(500, 24); L.forEach(([a, b], i) => { const y = 395 + i * 48; g.fillStyle = "#333"; g.fillText(a, 105, y); g.textAlign = "right"; g.fillText(b, 655, y); g.textAlign = "left"; g.strokeStyle = "#ccc"; g.setLineDash([4, 6]); g.beginPath(); g.moveTo(105, y + 16); g.lineTo(655, y + 16); g.stroke(); });
+  g.setLineDash([]); g.fillStyle = "#C6F432"; g.font = f(800, 54); g.fillText("What did your", 740, 250); g.fillText("swaps really", 740, 315); g.fillText("cost?", 740, 380);
+  g.fillStyle = "#9AA3AD"; g.font = f(500, 24); g.fillText("receipt.zerobots.network", 740, 450); g.fillText("Priced with CoinGecko 1-min candles", 740, 490);
+  const a = document.createElement("a"); a.href = c.toDataURL("image/png"); a.download = `swap-receipt-${r.wallet.slice(0, 6)}.png`; a.click();
+}
+
+function Compare({ r }) {
+  const [v, setV] = useState(""), [o, setO] = useState(null), [busy, setBusy] = useState(false);
+  const go = async (e) => {
+    e.preventDefault(); const a = v.trim(); if (!a) return;
+    setBusy(true); setO(null);
+    setO(await fetch("/api/receipt?wallet=" + encodeURIComponent(a)).then((x) => x.json()).catch(() => ({ error: "Network error." })));
+    setBusy(false);
+  };
+  const rows = o && !o.error ? [["Swaps priced", (x) => x.summary.priced], ["Swapped", (x) => usd(x.summary.volume, 0)], ["Hidden cost", (x) => usd(x.summary.total)], ["Cost per $100 swapped", (x) => usd((x.summary.pct || 0) * 100)], ["Fees and tips", (x) => usd(x.summary.fees)], ["Likely sandwiched", (x) => `${x.summary.sandwiched} of ${x.summary.checked}`], ["Execution score", (x) => x.score.value]] : [];
+  return (
+    <section className="card no-print">
+      <h3>Compare with another wallet <small>same 30 days, same method</small></h3>
+      <form className="ask small" onSubmit={go}>
+        <label htmlFor="vs" className="sr">Wallet to compare</label>
+        <input id="vs" value={v} onChange={(e) => setV(e.target.value)} placeholder="Another Solana wallet address" autoComplete="off" spellCheck={false} />
+        <button disabled={busy}>{busy ? "Reading…" : "Compare"}</button>
+      </form>
+      {o?.error && <p className="err">{o.error}</p>}
+      {rows.length > 0 && <div className="scroll"><table className="nw"><thead><tr><th></th><th className="r">{short(r.wallet)}</th><th className="r">{short(o.wallet)}</th></tr></thead>
+        <tbody>{rows.map(([n, fn]) => <tr key={n}><td>{n}</td><td className="r mono">{fn(r)}</td><td className="r mono">{fn(o)}</td></tr>)}</tbody></table></div>}
+    </section>
+  );
+}
+
 function Swap({ x, t }) {
   const e = x.exec, bad = e?.lossPct > 0.02;
   return (
@@ -204,6 +265,8 @@ function Swap({ x, t }) {
       </dl>
       {x.sand?.likely && <div className="sand"><b>Sandwich pattern</b> Wallet <a href={"https://solscan.io/account/" + x.sand.attacker} target="_blank" rel="noreferrer">{short(x.sand.attacker)}</a> traded {x.sand.legs.length} times in this pool within one slot of you{x.sand.botGross != null && <>, netting about {usd(x.sand.botGross)} at trade prices</>}.
         <span className="legs">{x.sand.legs.map((l) => <a key={l.tx} className="src" href={"https://solscan.io/tx/" + l.tx} target="_blank" rel="noreferrer">{l.kind} {usd(l.usd, 0)} ↗</a>)}</span></div>}
+      {x.sand?.backrun && <div className="sand soft"><b>Possible back-run</b> Wallet <a href={"https://solscan.io/account/" + x.sand.backrun.wallet} target="_blank" rel="noreferrer">{short(x.sand.backrun.wallet)}</a> traded the other way in the same or next slot ({usd(x.sand.backrun.usd, 0)}). Order inside a slot is not public, so this is a hint, not proof. <a className="src" href={"https://solscan.io/tx/" + x.sand.backrun.tx} target="_blank" rel="noreferrer">trade ↗</a></div>}
+      {x.sand?.poolMev && <p className="meta">Pool bot activity: {pct(x.sand.poolMev.share, 0)} of {x.sand.poolMev.trades} trades around your swap came from wallets that bought and sold within one slot (a proxy for MEV bots).</p>}
       <p className="srcs">
         <a className="src" href={x.sources.tx} target="_blank" rel="noreferrer">Transaction ↗</a>
         {x.sources.candle && <a className="src" href={x.sources.candle} target="_blank" rel="noreferrer">1-min candle ↗</a>}
