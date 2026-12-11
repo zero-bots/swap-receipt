@@ -69,6 +69,8 @@ export default function Home() {
         {err && <p className="err" role="alert">{err}</p>}
         {res && <Receipt r={res} />}
 
+        <Bots />
+
         <section id="how" className="how">
           <p className="eyebrow">Method</p>
           <h2>How the numbers are made</h2>
@@ -188,6 +190,27 @@ function Ask({ r }) {
   );
 }
 
+// Telegram link appears only when the bot is set up on the server.
+function Watch({ w }) {
+  const [u, setU] = useState(null);
+  useEffect(() => { fetch("/api/tg").then((x) => x.json()).then((x) => setU(x.username)).catch(() => {}); }, []);
+  return u ? <a className="ghost btn" href={`https://t.me/${u}?start=${w}`} target="_blank" rel="noreferrer">Daily alerts on Telegram</a> : null;
+}
+
+function Bots() {
+  const [b, setB] = useState(null);
+  useEffect(() => { fetch("/api/bots").then((x) => x.json()).then((x) => setB(x.bots)).catch(() => {}); }, []);
+  if (!b) return null;
+  return (
+    <section className="card bots">
+      <h3>Sandwich bots seen by Swap Receipt <small>from receipts people ran here; grows over time</small></h3>
+      {b.length ? <div className="scroll"><table className="nw"><thead><tr><th>Bot wallet</th><th className="r">Victims seen</th><th className="r">Victims' execution cost</th></tr></thead>
+        <tbody>{b.map((x) => <tr key={x.wallet}><td><a className="mono" href={"https://solscan.io/account/" + x.wallet} target="_blank" rel="noreferrer">{short(x.wallet)}</a></td><td className="r mono">{x.count}</td><td className="r mono">{usd(x.victimCostUsd)}</td></tr>)}</tbody></table></div>
+        : <p className="meta">No sandwiches caught yet. Each receipt that finds one adds the bot here, counted once per victim swap.</p>}
+    </section>
+  );
+}
+
 function Share({ r }) {
   const [done, setDone] = useState("");
   const s = r.summary, link = `${location.origin}/?wallet=${r.wallet}`;
@@ -199,6 +222,7 @@ function Share({ r }) {
       <a className="ghost btn" href={"https://x.com/intent/post?text=" + encodeURIComponent(line + " Score " + r.score.value + "/100. Check yours:") + "&url=" + encodeURIComponent(link)} target="_blank" rel="noreferrer">Post on X</a>
       <button className="ghost" onClick={() => card(r)}>Download image</button>
       <button className="ghost" onClick={() => print()}>Save as PDF</button>
+      <Watch w={r.wallet} />
     </p>
   );
 }

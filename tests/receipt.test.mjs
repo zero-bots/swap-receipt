@@ -80,3 +80,11 @@ test("mevRate counts trades by wallets that buy and sell within one slot", () =>
   assert.deepEqual(r, { trades: 4, roundTrip: 2, share: 0.5 });
   assert.equal(mevRate([]), null);
 });
+
+import { digest } from "../lib/digest.js";
+test("digest shows the receipt's own numbers", () => {
+  const d = digest({ wallet: "C6CAxTMVfTcSNYQCeus2JN3eM18t35NXBd3zcmybShLx", summary: { priced: 2, volume: 100, total: 1.5, pct: 0.015, sandwiched: 1, checked: 2, backruns: 0 }, score: { value: 70 } }, 1);
+  assert.match(d, /Hidden cost: <b>\$1\.50<\/b> \(1\.50%\)/);
+  assert.match(d, /sandwiched: 1 of 2/);
+  assert.match(digest({ wallet: "C6CAxTMVfTcSNYQCeus2JN3eM18t35NXBd3zcmybShLx", summary: { priced: 0 } }, 1), /no priced swaps/);
+});

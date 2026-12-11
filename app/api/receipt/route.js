@@ -1,5 +1,7 @@
 import { receipt } from "../../../lib/receipt.js";
 import { limiter, ipOf } from "../../../lib/limit.js";
+import { recordSandwiches } from "../../../lib/kv.js";
+import { after } from "next/server";
 
 export const maxDuration = 60;
 const allow = limiter({ perHour: 20, perDay: 60, daily: 2000 });
@@ -11,5 +13,6 @@ export async function GET(req) {
   const why = allow(ipOf(req));
   if (why) return Response.json({ error: "Too many receipts from here today. Try again later." }, { status: 429 });
   const r = await receipt(w, { limit: 30 });
+  if (!r.error) after(() => recordSandwiches(r.rows).catch(() => {}));
   return Response.json(r, { status: r.error ? 502 : 200, headers: { "cache-control": "public, s-maxage=300" } });
 }
