@@ -5,7 +5,7 @@
 - Web app: https://receipt.zerobots.network
 - Telegram bot: https://t.me/ZeroBotsReceiptBot (`/check <wallet>` for the last 24 hours, `/watch <wallet>` for a daily report)
 - Free JSON API: https://receipt.zerobots.network/docs
-- Demo video (2 min): https://youtu.be/Cc-96MtBOTo
+- Demo video (2 min): https://youtu.be/oaqGzW3ixdc
 
 Built for the Long Tail hackathon (CoinGecko API × Solana), Trading & Financial Markets track.
 
