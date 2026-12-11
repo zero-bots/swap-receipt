@@ -153,7 +153,7 @@ function Receipt({ r }) {
       {!r.tx && !r.wallets && <Compare r={r} />}
 
       <div className="tabs" role="tablist">
-        {[["swaps", `Swaps (${r.rows.length})`], ["patterns", "Patterns"], ["routes", "By route"], ["ask", "Ask AI"]].map(([k, n]) => <button key={k} role="tab" aria-selected={tab === k} className={tab === k ? "on" : ""} onClick={() => setTab(k)}>{n}</button>)}
+        {[["swaps", `Swaps (${r.rows.length})`], ["patterns", "Patterns"], ["insights", "Insights"], ["routes", "By route"], ["ask", "Ask AI"]].map(([k, n]) => <button key={k} role="tab" aria-selected={tab === k} className={tab === k ? "on" : ""} onClick={() => setTab(k)}>{n}</button>)}
       </div>
 
       {tab === "swaps" && <>
@@ -161,6 +161,7 @@ function Receipt({ r }) {
         <p className="more">{shown < r.rows.length && <button className="ghost" onClick={() => setShown(shown + 12)}>Show more swaps</button>}<button className="ghost" onClick={() => csv(r)}>Download CSV</button></p>
       </>}
       {tab === "patterns" && <Patterns s={s} />}
+      {tab === "insights" && s.insights && <Insights i={s.insights} t={r.tokens} />}
       {tab === "ask" && <Ask r={r} />}
       {tab === "routes" && (
         <section className="card">
@@ -322,6 +323,7 @@ function Share({ r }) {
       <button className="ghost" onClick={copy}>{done || "Copy link"}</button>
       <a className="ghost btn" href={"https://x.com/intent/post?text=" + encodeURIComponent(line + " Score " + r.score.value + "/100. Check yours:") + "&url=" + encodeURIComponent(link)} target="_blank" rel="noreferrer">Post on X</a>
       <button className="ghost" onClick={() => card(r)}>Download image</button>
+      {!r.tx && !r.wallets && <button className="ghost" onClick={async () => { const t = `<img src="${location.origin}/api/card?wallet=${r.wallet}&days=${r.days}" width="600" alt="Swap receipt">`; try { await navigator.clipboard.writeText(t); setDone("Embed code copied"); } catch { setDone(t); } }}>Embed</button>}
       <button className="ghost" onClick={() => print()}>Save as PDF</button>
       <Watch w={r.wallet} />
     </p>
@@ -425,6 +427,37 @@ function CheckMath({ x, t }) {
 function Ring({ v }) {
   const c = v >= 85 ? "var(--lime)" : v >= 60 ? "var(--amber)" : "var(--coral)";
   return <svg className="ring" viewBox="0 0 80 80" role="img" aria-label={`Score ${v} out of 100`}><circle cx="40" cy="40" r="34" fill="none" stroke="var(--line)" strokeWidth="8" /><circle cx="40" cy="40" r="34" fill="none" stroke={c} strokeWidth="8" strokeLinecap="round" strokeDasharray={`${(v / 100) * 213.6} 213.6`} transform="rotate(-90 40 40)" /><text x="40" y="47" textAnchor="middle" fill="currentColor" fontSize="22" fontWeight="700">{v}</text></svg>;
+}
+
+function Insights({ i, t }) {
+  const sym = (m) => t?.[m]?.symbol || short(m);
+  const tx = (x) => <a className="mono" href={"https://solscan.io/tx/" + x.sig} target="_blank" rel="noreferrer">{x.sig.slice(0, 8)}…</a>;
+  const mx = Math.max(0.0001, ...i.days.map((d) => Math.abs(d.pct || 0)));
+  return (
+    <section className="grid">
+      <div className="card">
+        <h3>Best and worst fill</h3>
+        {i.best && <p>Best: <b className="mono">{pct(i.best.lossPct)}</b> ({usd(i.best.lossUsd)}) · {tx(i.best)} · {when(i.best.time)}</p>}
+        {i.worst && <p>Worst: <b className="mono bad">{pct(i.worst.lossPct)}</b> ({usd(i.worst.lossUsd)}) · {tx(i.worst)} · {when(i.worst.time)}</p>}
+        {i.crowd && <><h4>You vs others in the same pool</h4><p>On {i.crowd.n} swaps we found other fills of the same token, same direction, within 20 seconds. You got a better price than their median on <b>{i.crowd.better} of {i.crowd.n}</b>; your typical gap was <b className="mono">{(i.crowd.median > 0 ? "+" : "") + pct(i.crowd.median)}</b> (positive = you paid more).</p></>}
+      </div>
+      <div className="card">
+        <h3>Cost by token</h3>
+        <table><thead><tr><th>Token</th><th className="r">Swaps</th><th className="r">Swapped</th><th className="r">Cost</th></tr></thead>
+          <tbody>{i.tokens.slice(0, 8).map((x) => <tr key={x.k}><td>{sym(x.k)}</td><td className="r mono">{x.n}</td><td className="r mono">{usd(x.gave, 0)}</td><td className="r mono">{usd(x.loss)} · {pct(x.pct)}</td></tr>)}</tbody></table>
+      </div>
+      {i.days.length > 1 && <div className="card">
+        <h3>Cost trend <small>hidden cost as % of value swapped, per UTC day</small></h3>
+        <div className="trend">{i.days.map((d) => <div key={d.k} title={`${d.k}: ${pct(d.pct)} on ${usd(d.gave, 0)} (${d.n} swaps)`}><i className={d.pct > 0 ? "" : "neg"} style={{ height: 4 + 60 * (Math.abs(d.pct || 0) / mx) + "px" }} /><small>{d.k.slice(5)}</small></div>)}</div>
+      </div>}
+      <div className="card">
+        <h3>Round trips <small>sold and bought back within 24 h</small></h3>
+        {i.trips.length ? <ul className="list">{i.trips.map((x) => <li key={x.out}>{sym(x.mint)} out and back in {x.minutes} min: <b className={"mono" + (x.change < 0 ? " bad" : "")}>{(x.change > 0 ? "+" : "") + pct(x.change)}</b>{x.usd != null && <> ({usd(x.usd)})</>} · execution cost and fees {usd(x.costUsd)}</li>)}</ul> : <p className="dim">None found in these swaps.</p>}
+        <h4>Stablecoin swaps that cost over 0.2%</h4>
+        {i.stable.length ? <ul className="list">{i.stable.map((x) => <li key={x.sig}>{tx(x)}: <b className="mono bad">{pct(x.lossPct)}</b> ({usd(x.lossUsd)})</li>)}</ul> : <p className="dim">None. USDC ↔ USDT swaps here cost under 0.2%.</p>}
+      </div>
+    </section>
+  );
 }
 
 function Patterns({ s }) {

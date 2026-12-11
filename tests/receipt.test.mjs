@@ -128,3 +128,17 @@ test("pretrade: traffic light reasons and cheapest hour", () => {
   for (let d = 0; d < 7; d++) for (let h = 0; h < 24; h++) c.push([t0 + (d * 24 + h) * 3600, 1, h === 5 ? 1.001 : 1.05, 0.99, 1, 100]);
   assert.equal(hours(c).best, 5);
 });
+
+import { insights } from "../lib/insights.js";
+test("insights: round trips, stable anomalies, by token and by day", () => {
+  const U = "EPjFWdd5AufqSSqeM2qN1xzybapC8G4wEGGkZwyTDt1v", T = "Es9vMFrzaCERmJfrF4H2FYD4KCoNkY11McCe8BenwNYB";
+  const sw = (sig, time, sold, sa, bought, ba, loss) => ({ sig, time, token: bought === U || bought === T ? sold : bought, sold: { mint: sold, amount: sa }, bought: { mint: bought, amount: ba }, exec: { gaveUsd: sa, gotUsd: sa - loss, lossUsd: loss, lossPct: loss / sa }, feesUsd: 0.01 });
+  const rows = [sw("a", 0, U, 100, "X", 50, 1), sw("b", 600, "X", 50, U, 97, 1), sw("c", 90000, U, 1000, T, 990, 10)];
+  const i = insights(rows);
+  assert.equal(i.trips.length, 1);
+  assert.equal(i.trips[0].minutes, 10);
+  assert.equal(Math.round(i.trips[0].usd), -3);
+  assert.equal(i.stable.length, 1);
+  assert.equal(i.days.length, 2);
+  assert.equal(i.worst.sig, "b");
+});
