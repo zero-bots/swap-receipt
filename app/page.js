@@ -252,11 +252,11 @@ function BeforeSwap() {
       </form>
       <p className="ex">Try {TOKS.map(([n, m]) => <button key={m} className="chip" type="button" onClick={() => go(null, m)}>{n}</button>)}</p>
       {o?.error && <p className="err">{o.error}</p>}
-      {pools.length > 0 && <div className="scroll"><table className="nw"><thead><tr><th>Pool</th><th className="r">Liquidity</th><th className="r">Typical cost</th><th className="r">Bad fills (90th pct)</th><th className="r">Sandwiched</th><th className="r">Slippage limit</th></tr></thead>
+      {pools.length > 0 && <div className="scroll"><table className="nw"><thead><tr><th>Pool</th><th className="r">Slippage limit</th><th className="r">Typical cost</th><th className="r">Sandwiched</th><th className="r">Bad fills (90th pct)</th><th className="r">Liquidity</th></tr></thead>
         <tbody>{pools.map((p) => <tr key={p.address} className={p.address === o.best ? "best" : ""}>
           <td><a href={p.page} target="_blank" rel="noreferrer">{p.name}</a> <small className="dim">{p.dex}</small>{p.address === o.best && <span className="pill ok">lowest cost</span>}</td>
-          <td className="r mono">{usd(p.liq, 0)}</td><td className="r mono">{pct(p.a.medianCost)}</td><td className="r mono">{pct(p.a.p90Cost)}</td>
-          <td className="r mono">{p.a.sandwiched} of {p.a.trades}</td><td className="r mono"><b>{p.slip == null ? "–" : pct(p.slip, 1)}</b></td></tr>)}</tbody></table></div>}
+          <td className="r mono"><b>{p.slip == null ? "–" : pct(p.slip, 1)}</b></td><td className="r mono">{pct(p.a.medianCost)}</td>
+          <td className="r mono">{p.a.sandwiched} of {p.a.trades}</td><td className="r mono">{pct(p.a.p90Cost)}</td><td className="r mono">{usd(p.liq, 0)}</td></tr>)}</tbody></table></div>}
       {pools.some((p) => p.a.cases.length) && <div className="cases"><b>Recent trades that look sandwiched</b>{pools.flatMap((p) => p.a.cases.map((c) => <p key={c.tx} className="mono small"><a href={"https://solscan.io/tx/" + c.tx} target="_blank" rel="noreferrer">{c.kind} {usd(c.usd)}</a> in {p.name} · bot <a href={"https://solscan.io/account/" + c.bot} target="_blank" rel="noreferrer">{short(c.bot)}</a> bought and sold around it · <a href={"/?tx=" + c.tx}>receipt</a></p>))}</div>}
       {pools.length > 0 && <ul className="tips">{[...new Set(pools.flatMap((p) => p.tips))].map((x) => <li key={x}>{x}</li>)}</ul>}
       {pools.length > 0 && <p className="mono dim small">Cost of a fill = its price per token against the other fills in the same minute, from each pool's last {pools[0].a.trades} trades (about {pools[0].a.spanMin} min). Based on {pools.map((p) => p.a.similar).join(" / ")} {side} fills{pools.every((p) => p.a.sizeMatched) ? " near your size" : ""}. <a href={pools[0].source} target="_blank" rel="noreferrer">Trades source</a> · Data provided by CoinGecko · Not financial advice.</p>}
@@ -373,8 +373,8 @@ function Swap({ x, t }) {
 const GT = "https://api.geckoterminal.com/api/v2/networks/solana/pools/";
 function CheckMath({ x, t }) {
   const sym = (m) => t?.[m]?.symbol || short(m), e = x.exec;
-  const side = (leg, p) => p && <li><span className="mono">{num(leg.amount)} {sym(leg.mint)} × {usd(p.mid, p.mid < 0.01 ? 8 : 4)}</span> = <b className="mono">{usd(leg.amount * p.mid)}</b>
-    <small>{p.pool ? <> · price = (high + low + close) / 3 of the 1-minute candle: {usd(p.h, p.h < 0.01 ? 8 : 4)}, {usd(p.l, p.l < 0.01 ? 8 : 4)} · <a href={`${GT}${p.pool}/ohlcv/minute?aggregate=1&limit=2&currency=usd&token=${leg.mint}&before_timestamp=${x.time}`} target="_blank" rel="noreferrer">candle ↗</a></> : " · stablecoin, counted at $1"}</small></li>;
+  const side = (leg, p) => p && <li><span className="mono">{+leg.amount.toPrecision(8)} {sym(leg.mint)} × {usd(p.mid, p.mid < 0.01 ? 10 : 4)}</span> = <b className="mono">{usd(leg.amount * p.mid)}</b>
+    <small>{p.pool ? <> · price = (high + low + close) / 3 of the 1-minute candle: {[p.h, p.l, 3 * p.mid - p.h - p.l].map((v) => usd(v, v < 0.01 ? 10 : 4)).join(" + ")} · <a href={`${GT}${p.pool}/ohlcv/minute?aggregate=1&limit=2&currency=usd&token=${leg.mint}&before_timestamp=${x.time}`} target="_blank" rel="noreferrer">candle ↗</a></> : " · stablecoin, counted at $1"}</small></li>;
   const fsol = x.fees.network + x.fees.priority + x.fees.jito;
   return (
     <details className="math"><summary>Check the math</summary>
