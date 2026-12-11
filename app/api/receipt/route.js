@@ -12,7 +12,7 @@ export async function GET(req) {
   if (!ADDR.test(w)) return Response.json({ error: "That is not a Solana wallet address." }, { status: 400 });
   const why = allow(ipOf(req));
   if (why) return Response.json({ error: "Too many receipts from here today. Try again later." }, { status: 429 });
-  const days = [7, 30, 90].includes(+new URL(req.url).searchParams.get("days")) ? +new URL(req.url).searchParams.get("days") : 30;
+  const days = [1, 7, 30, 90].includes(+new URL(req.url).searchParams.get("days")) ? +new URL(req.url).searchParams.get("days") : 30;
   const r = await receipt(w, { limit: 30, days });
   if (!r.error) after(() => recordSandwiches(r.rows).catch(() => {}));
   return Response.json(r, { status: r.error ? 502 : 200, headers: { "cache-control": "public, s-maxage=300" } });
