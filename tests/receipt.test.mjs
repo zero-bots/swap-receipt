@@ -82,9 +82,13 @@ test("mevRate counts trades by wallets that buy and sell within one slot", () =>
 });
 
 import { digest } from "../lib/digest.js";
-test("digest shows the receipt's own numbers", () => {
-  const d = digest({ wallet: "C6CAxTMVfTcSNYQCeus2JN3eM18t35NXBd3zcmybShLx", summary: { priced: 2, volume: 100, total: 1.5, pct: 0.015, sandwiched: 1, checked: 2, backruns: 0 }, score: { value: 70 } }, 1);
-  assert.match(d, /Hidden cost: <b>\$1\.50<\/b> \(1\.50%\)/);
-  assert.match(d, /sandwiched: 1 of 2/);
-  assert.match(digest({ wallet: "C6CAxTMVfTcSNYQCeus2JN3eM18t35NXBd3zcmybShLx", summary: { priced: 0 } }, 1), /no priced swaps/);
+test("digest shows the receipt's own numbers and handles empty and unchecked cases", () => {
+  const W = "C6CAxTMVfTcSNYQCeus2JN3eM18t35NXBd3zcmybShLx";
+  const d = digest({ wallet: W, summary: { priced: 2, volume: 100, total: 1.5, pct: 0.015, execLoss: 1.4, fees: 0.1, sandwiched: 1, checked: 2, backruns: 0, sol: {} }, rows: [{ sand: { likely: true }, exec: { lossUsd: 1.2 } }], score: { value: 70 } }, 1);
+  assert.match(d.text, /Total: <b><code>\$1\.50<\/code><\/b> \(<code>1\.50%<\/code>\)/);
+  assert.match(d.text, /1<\/code> of <code>2<\/code> swaps sandwiched, execution cost <code>\$1\.20/);
+  assert.match(d.text, /70\/100<\/code> · Fair/);
+  assert.equal(d.buttons[0][1].callback_data, "watch:" + W);
+  assert.match(digest({ wallet: W, summary: { priced: 1, volume: 5, total: 0, pct: 0, execLoss: 0, fees: 0, sandwiched: 0, checked: 0, sol: {} }, score: { value: 100 } }, 1).text, /No swaps eligible/);
+  assert.match(digest({ wallet: W, summary: { priced: 0 } }, 1).text, /No swaps found/);
 });
