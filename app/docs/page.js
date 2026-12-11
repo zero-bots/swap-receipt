@@ -25,6 +25,14 @@ export default function Docs() {
 curl "https://receipt.zerobots.network/api/receipt?wallet=C6CAxTMVfTcSNYQCeus2JN3eM18t35NXBd3zcmybShLx"`}</Code>
       <p>Reads the wallet's last 30 days (up to 100 transactions, 30 swaps priced). Takes 10 to 40 seconds. Responses are cached for 5 minutes.</p>
       <table><thead><tr><th>Field</th><th>Meaning</th></tr></thead><tbody>{F.map(([a, b]) => <tr key={a}><td className="mono small">{a}</td><td>{b}</td></tr>)}</tbody></table>
+      <h2>One swap</h2>
+      <Code>{`GET https://receipt.zerobots.network/api/receipt?tx=<transaction signature>`}</Code>
+      <p>The same receipt for a single swap, for the wallet that signed it. Version-0 and version-1 transactions are read.</p>
+      <h2>Before you swap</h2>
+      <Code>{`GET https://receipt.zerobots.network/api/pretrade?token=<mint>&usd=500&side=buy
+
+curl "https://receipt.zerobots.network/api/pretrade?token=DezXAZ8z7PnrnRJjz3wXBoRgixCa6xjnB7YaB1pPB263&usd=500&side=buy"`}</Code>
+      <p>For the token's top 3 pools: liquidity; what similar fills paid in the last 300 trades (median and 90th percentile, against the other fills in the same minute); trades that look sandwiched, with the bot wallet; a suggested slippage limit; and tips. 30 per hour per IP.</p>
       <h2>Ask about a receipt</h2>
       <Code>{`POST https://receipt.zerobots.network/api/ask
 content-type: application/json

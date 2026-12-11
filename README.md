@@ -37,6 +37,23 @@ The page styles started from Token Scout's stylesheet and were then reworked for
 
 Also: 7 / 30 / 90-day periods, compare two wallets, cost by DEX route, CSV and PDF export, share image, and **Ask AI**: questions answered only from the receipt's numbers. The server checks every number in the AI's answer against a list of facts and rejects any answer with a number that is not there.
 
+### Before you swap
+
+Pick a token and an amount. For the token's top 3 pools, the app reads the last 300 trades from CoinGecko and shows:
+- what fills near your size paid against the other fills in the same minute (median and 90th percentile);
+- trades that look sandwiched, with the bot's wallet and a link to a receipt for that swap;
+- a slippage limit taken from those fills, and the pool with the lowest typical cost.
+
+It turns the receipt from a look back into a check you run before you trade.
+
+### Check the math
+
+Every swap card has a "Check the math" panel. It shows each step: the amounts from the transaction, the candle's high, low and close and the price taken from them, and the subtraction that gives the execution cost. Each step links to its source, so a reader can redo the numbers by hand.
+
+### One swap
+
+Paste a transaction signature instead of a wallet to get the receipt for that single swap. Version-1 Solana transactions are read as well as version 0.
+
 ## Telegram bot
 
 [@ZeroBotsReceiptBot](https://t.me/ZeroBotsReceiptBot) sends the same receipt to Telegram.
@@ -55,6 +72,7 @@ All market data comes from the CoinGecko onchain (GeckoTerminal) API, Pro plan:
 - `GET /onchain/networks/solana/pools/{pool}/ohlcv/minute?aggregate=1&before_timestamp=…`: the 1-minute candle at the swap's minute (price vs market and its range).
 - `GET /onchain/networks/solana/pools/{pool}/trades/range?from=…&to=…`: pool trades within ±20 s of the swap (sandwich, back-run, pool bot activity).
 - `GET /onchain/networks/solana/tokens/multi/{mints}`: token symbols and icons.
+- `GET /onchain/networks/solana/pools/{pool}/trades`: the last 300 trades of a token's top pools, for "Before you swap".
 
 Without a key, the app falls back to the public API (last 24 hours of trades only, lower rate limits).
 
