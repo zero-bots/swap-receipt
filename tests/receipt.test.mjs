@@ -118,3 +118,13 @@ test("pace annualises over the swaps' time span; sinceThen values swaps at today
   assert.equal(sinceThen(r, { X: { price: 60 } }).net, 20);
   assert.equal(sinceThen([{ sold: { mint: "A", amount: 1 }, bought: { mint: "B", amount: 1 } }], {}), null);
 });
+
+import { light, hours } from "../lib/pretrade.js";
+test("pretrade: traffic light reasons and cheapest hour", () => {
+  assert.equal(light({ freeze_authority: "yes" }, 1e6).color, "red");
+  assert.equal(light({ mint_authority: "yes", holders: { distribution_percentage: { top_10: "70" } } }, 1e6).reasons.length, 2);
+  assert.equal(light({ mint_authority: "no", freeze_authority: "no", gt_score: 80 }, 1e6).color, "green");
+  const t0 = Date.UTC(2026, 11, 1) / 1000, c = [];
+  for (let d = 0; d < 7; d++) for (let h = 0; h < 24; h++) c.push([t0 + (d * 24 + h) * 3600, 1, h === 5 ? 1.001 : 1.05, 0.99, 1, 100]);
+  assert.equal(hours(c).best, 5);
+});

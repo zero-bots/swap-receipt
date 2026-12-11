@@ -258,3 +258,9 @@ footer{max-width:1240px}
 .before .cases{margin-top:12px;padding:12px 14px;border:1px solid color-mix(in srgb,var(--coral) 45%,var(--line));border-radius:14px}.before .cases p{margin:6px 0 0}
 .math{margin-top:10px;border-top:1px dashed var(--line);padding-top:8px}.math summary{cursor:pointer;color:var(--lime);font-weight:600;font-size:14px}.math ol{margin:8px 0 0;padding-left:20px;font-size:13px;line-height:1.55}.math li{margin:4px 0}.math small{color:var(--mute)}
 .pace{margin:10px 0 0;font-size:14px}.pace b.bad,.bad{color:var(--coral)}
+.light{margin:12px 0;padding:10px 14px;border-radius:14px;border:1px solid var(--line)}.light ul{margin:6px 0 4px 18px}.light small{display:block}
+.light.green{border-color:color-mix(in srgb,var(--lime) 55%,var(--line))}.light.green b{color:var(--lime)}
+.light.amber{border-color:color-mix(in srgb,var(--amber) 55%,var(--line))}.light.amber b{color:var(--amber)}
+.light.red{border-color:color-mix(in srgb,var(--coral) 60%,var(--line))}.light.red b{color:var(--coral)}
+.split,.hours{margin:12px 0;padding:10px 14px;border:1px solid var(--line);border-radius:14px}.split p,.hours p{margin:6px 0 0}
+.hbar{display:grid;grid-template-columns:repeat(24,1fr);align-items:end;gap:2px;height:52px;margin-top:8px}.hbar i{display:block;background:var(--line);border-radius:3px 3px 0 0}.hbar i.best{background:var(--lime)}.hbar i.worst{background:var(--coral)}
