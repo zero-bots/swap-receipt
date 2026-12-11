@@ -287,9 +287,9 @@ function Patterns({ s }) {
     <section className="grid">
       <div className="card">
         <h3>Cost by order size</h3>
-        <table><thead><tr><th>Size</th><th className="r">Swaps</th><th className="r">Swapped</th><th className="r">Cost</th></tr></thead>
-          <tbody>{s.sizes.map((b) => <tr key={b.name}><td>{b.name}</td><td className="r mono">{b.n}</td><td className="r mono">{usd(b.gave, 0)}</td><td className="r mono">{b.n ? pct(b.pct) : "–"}</td></tr>)}</tbody></table>
-        <p className="meta">Bigger orders usually move the price more. If one size row is much higher, split those orders.</p>
+        <table><thead><tr><th>Size</th><th className="r">Swaps</th><th className="r">Swapped</th><th className="r">Cost</th><th className="r">Worst fill</th></tr></thead>
+          <tbody>{s.sizes.map((b) => <tr key={b.name}><td>{b.name}</td><td className="r mono">{b.n}</td><td className="r mono">{usd(b.gave, 0)}</td><td className="r mono">{b.n ? pct(b.pct) : "–"}</td><td className="r mono">{b.worst != null ? pct(b.worst) : "–"}</td></tr>)}</tbody></table>
+        <p className="meta">Bigger orders usually move the price more. If one size row is much higher, split those orders. "Worst fill" is your costliest swap of that size: a slippage limit a little above it lets normal trades through and stops a bot from taking more.</p>
       </div>
       <div className="card">
         <h3>Cost by hour <small>UTC, darker = costlier</small></h3>
