@@ -2,6 +2,8 @@
 
 **What did your Solana swaps really cost?** Paste a wallet and get a receipt for every recent swap: the price you got against the market price that minute, the fees and Jito tips you paid, and whether a bot sandwiched you. Every number links to its source.
 
+![Swap Receipt web app](.github/screenshot.png)
+
 - Web app: https://receipt.zerobots.network
 - Telegram bot: https://t.me/ZeroBotsReceiptBot (`/check <wallet>` for the last 24 hours, `/watch <wallet>` for a daily report)
 - Free JSON API: https://receipt.zerobots.network/docs
