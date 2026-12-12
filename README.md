@@ -7,7 +7,7 @@
 - Web app: https://receipt.zerobots.network
 - Telegram bot: https://t.me/ZeroBotsReceiptBot (`/check <wallet>` for the last 24 hours, `/watch <wallet>` for a daily report)
 - Free JSON API: https://receipt.zerobots.network/docs
-- Demo video (2 min): https://youtu.be/oaqGzW3ixdc
+- Demo video (2:25): https://youtu.be/HcfPpwu4pns
 
 | Receipt (desktop) | Phone |
 |---|---|
