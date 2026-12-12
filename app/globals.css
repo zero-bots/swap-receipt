@@ -333,3 +333,13 @@ html:not(.js) .rv{opacity:1;transform:none;filter:none}
 footer{margin-top:40px}
 .top nav{gap:6px}
 @media (max-width:760px){.hero{padding:24px 0 4px}.sec{margin-top:36px}.how{margin-top:40px}}
+/* One container width for header, content and footer (1200px). */
+.top{padding:14px max(16px,calc(50% - 600px))}
+main,footer{max-width:1232px}
+.ex .grp{display:inline-flex;align-items:center;gap:6px;flex-wrap:wrap;justify-content:center}
+.ex .sep{width:1px;height:18px;background:var(--line);margin:0 8px}
+.trio{max-width:none;margin-top:28px;gap:16px}
+.trio li{padding:20px 22px;gap:6px;border-radius:20px}
+.trio b{font-size:18px}.trio span{font-size:14px}
+@media (max-width:760px){.top{padding:12px 16px}.ex .sep{display:none}.trio li{padding:14px 16px}.trio b{font-size:16px}}
+.sec{margin-top:36px}

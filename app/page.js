@@ -68,8 +68,8 @@ export default function Home() {
             <input id="w" value={w} onChange={(e) => setW(e.target.value)} placeholder="Wallet, up to 5 wallets (a, b, …) or a swap transaction" autoComplete="off" spellCheck={false} />
             <button disabled={busy}>{busy ? "Reading…" : "Get receipt"}</button>
           </form>
-          <p className="ex" role="radiogroup" aria-label="Period">Period {[7, 30, 90].map((d) => <button key={d} type="button" role="radio" aria-checked={days === d} className={"chip" + (days === d ? " on" : "")} onClick={() => { setDays(d); if (w.trim()) go(w, d); }}>{d} days</button>)}</p>
-          <p className="ex">Try {EX.map(([n, a]) => <button key={a} className="chip" type="button" onClick={() => go(a)}>{n}</button>)}</p>
+          <p className="ex"><span className="grp" role="radiogroup" aria-label="Period">Period {[7, 30, 90].map((d) => <button key={d} type="button" role="radio" aria-checked={days === d} className={"chip" + (days === d ? " on" : "")} onClick={() => { setDays(d); if (w.trim()) go(w, d); }}>{d} days</button>)}</span>
+            <span className="sep" aria-hidden /><span className="grp">Try {EX.map(([n, a]) => <button key={a} className="chip" type="button" onClick={() => go(a)}>{n}</button>)}</span></p>
           <ul className="trio">
             <li><b>Price vs market</b><span>Your fill against CoinGecko's 1-minute pool candle</span></li>
             <li><b>Fees and tips</b><span>Network fee, priority fee and Jito tip, from the transaction</span></li>
