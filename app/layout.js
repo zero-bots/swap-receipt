@@ -13,7 +13,7 @@ export const metadata = {
 export const viewport = { width: "device-width", initialScale: 1, themeColor: "#0A0C0F" };
 
 // Theme is set before paint so the page does not flash.
-const THEME = `try{var t=localStorage.getItem("sr.theme");if(t)document.documentElement.dataset.theme=t}catch(e){}`;
+const THEME = `document.documentElement.classList.add("js");try{var t=localStorage.getItem("sr.theme");if(t)document.documentElement.dataset.theme=t}catch(e){}`;
 
 export default function RootLayout({ children }) {
   return (

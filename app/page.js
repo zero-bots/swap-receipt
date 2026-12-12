@@ -30,6 +30,13 @@ export default function Home() {
     const P = new URLSearchParams(location.search), d = [7, 30, 90].includes(+P.get("days")) ? +P.get("days") : 30;
     setDays(d); const q = P.get("tx") || P.get("wallet"); if (q) go(q, d);
   }, []);
+  useEffect(() => {
+    if (matchMedia("(prefers-reduced-motion: reduce)").matches || !("IntersectionObserver" in window)) return;
+    const io = new IntersectionObserver((es) => es.forEach((e) => { if (e.isIntersecting) { e.target.classList.add("in"); io.unobserve(e.target); } }), { rootMargin: "0px 0px -8% 0px" });
+    const scan = () => document.querySelectorAll(".rv:not(.in)").forEach((el) => io.observe(el));
+    scan(); const mo = new MutationObserver(scan); mo.observe(document.querySelector("main"), { childList: true, subtree: true });
+    return () => { io.disconnect(); mo.disconnect(); };
+  }, []);
   const toggle = () => { const t = theme === "dark" ? "light" : "dark"; setTheme(t); document.documentElement.dataset.theme = t; try { localStorage.setItem("sr.theme", t); } catch {} };
   // Read-only: Phantom only shares the public address; nothing is ever signed here.
   async function connect() {
@@ -73,15 +80,25 @@ export default function Home() {
         {err && <p className="err" role="alert">{err}</p>}
         {res && <Receipt r={res} />}
 
+        <header className="sec rv" id="before-head">
+          <p className="eyebrow">Before you swap</p>
+          <h2>Check a token <span>before you trade it</span></h2>
+          <p className="lead">What similar trades just paid in its pools, recent sandwiches, a slippage limit and the calmest hour.</p>
+        </header>
         <BeforeSwap />
 
+        <header className="sec rv">
+          <p className="eyebrow">Bot watch</p>
+          <h2>Where the bots are <span>right now</span></h2>
+          <p className="lead">Trending Solana pools ranked by bot-like trading, and the sandwich bots this site has caught.</p>
+        </header>
         <BotPools />
 
         <Bots />
 
-        <section id="how" className="how">
+        <section id="how" className="how rv">
           <p className="eyebrow">Method</p>
-          <h2>How the numbers are made</h2>
+          <h2>How the numbers <span>are made</span></h2>
           <p className="lead">Three public sources, no guesswork. Every number on a receipt links back to where it came from.</p>
           <div className="steps">
             <div className="card step"><i>1</i><b>Find the swaps</b><p>We read the wallet's last 30 days of transactions from Solana and keep the simple swaps: one token out, one token in.</p><small>Network fee, priority fee and Jito tip come straight from the transaction.</small><span className="src">Solana RPC</span></div>
@@ -92,7 +109,11 @@ export default function Home() {
         </section>
       </main>
       <TgFab />
-      <footer>Data: <a href="https://www.coingecko.com/en/api">CoinGecko API</a> (onchain pools, 1-minute OHLCV, trades) and Solana RPC · <a href="/docs">API</a> · <a href="https://t.me/ZeroBotsReceiptBot">Telegram bot</a> · <a href="https://github.com/zero-bots/swap-receipt">Source (MIT)</a> · <a href="https://zerobots.network">ZeroBots</a></footer>
+      <footer>
+        <a className="brand" href="/"><i className="mark" aria-hidden /> Swap Receipt</a>
+        <nav><a href="/docs">API</a><a href="https://t.me/ZeroBotsReceiptBot">Telegram bot</a><a href="https://github.com/zero-bots/swap-receipt">Source (MIT)</a><a href="https://zerobots.network">ZeroBots</a></nav>
+        <p>Data: <a href="https://www.coingecko.com/en/api">CoinGecko API</a> (onchain pools, 1-minute OHLCV, trades) and Solana RPC. Information, not financial advice.</p>
+      </footer>
     </>
   );
 }
@@ -136,6 +157,7 @@ function Receipt({ r }) {
           <Share r={r} />
           <p className="mono dim small">Up to the latest 100 transactions · priced with CoinGecko 1-minute pool candles · <a href="https://www.coingecko.com/en/api" target="_blank" rel="noreferrer">Data provided by CoinGecko</a> · {new Date(r.at * 1000).toUTCString().slice(5, 22)} UTC</p>
         </div>
+        <div className="col">
         <div className="card">
           <div className="scorebox">
             <Ring v={r.score.value} />
@@ -146,12 +168,12 @@ function Receipt({ r }) {
           {r.advice.map((a) => <p key={a} className="tip">{a}</p>)}
           {s.worst && <><h4>Most expensive swap</h4><p className="worst"><b className="mono">{pct(s.worst.lossPct)}</b> <span className="dim">({usd(s.worst.lossUsd)})</span> <a href={"#" + s.worst.sig.slice(0, 12)} onClick={() => setTab("swaps")}>see it</a></p></>}
         </div>
+        {!r.tx && !r.wallets && <Compare r={r} />}
+        </div>
       </section>
 
       {r.perWallet && <section className="card"><h3>By wallet <small>same period, same method</small></h3><div className="scroll"><table className="nw"><thead><tr><th>Wallet</th><th className="r">Swaps</th><th className="r">Swapped</th><th className="r">Hidden cost</th><th className="r">Score</th></tr></thead>
         <tbody>{r.perWallet.map((x) => <tr key={x.wallet}><td><a className="mono" href={"/?wallet=" + x.wallet}>{short(x.wallet)}</a></td><td className="r mono">{x.swaps}</td><td className="r mono">{usd(x.volume, 0)}</td><td className="r mono">{usd(x.total)} · {pct(x.pct)}</td><td className="r mono">{x.score}</td></tr>)}</tbody></table></div></section>}
-      {!r.tx && !r.wallets && <Compare r={r} />}
-
       <div className="tabs" role="tablist">
         {[["swaps", `Swaps (${r.rows.length})`], ["patterns", "Patterns"], ["insights", "Insights"], ["routes", "By route"], ["ask", "Ask AI"]].map(([k, n]) => <button key={k} role="tab" aria-selected={tab === k} className={tab === k ? "on" : ""} onClick={() => setTab(k)}>{n}</button>)}
       </div>
@@ -248,8 +270,8 @@ function BeforeSwap() {
   };
   const pools = o?.pools?.filter((p) => p.a) || [];
   return (
-    <section id="before" className="card before no-print">
-      <h3>Before you swap <small>what similar trades just paid in this token's pools</small></h3>
+    <section id="before" className="card before no-print rv">
+      <h3>Token check <small>paste a mint, pick a size, see what it really costs</small></h3>
       <form className="ask small pre" onSubmit={go}>
         <label htmlFor="tok" className="sr">Token address</label>
         <input id="tok" value={t} onChange={(e) => setT(e.target.value)} placeholder="Token address (mint)" autoComplete="off" spellCheck={false} />
@@ -289,7 +311,7 @@ function BotPools() {
   if (!d?.pools?.length) return null;
   const list = all ? d.pools : d.pools.slice(0, 8);
   return (
-    <section className="card bots no-print">
+    <section className="card bots no-print rv">
       <h3>Most bot-heavy trending pools <small>CoinGecko trending pools on Solana, last 300 trades each · {new Date(d.at * 1000).toUTCString().slice(17, 22)} UTC</small></h3>
       <div className="scroll"><table className="nw"><thead><tr><th>Pool</th><th className="r">Bot-like trades</th><th className="r">Look sandwiched</th><th className="r">Liquidity</th><th></th></tr></thead>
         <tbody>{list.map((p) => <tr key={p.address}><td><a href={p.page} target="_blank" rel="noreferrer">{p.name}</a> <small className="dim">{p.dex}</small></td><td className="r mono">{pct(p.botShare, 0)}</td><td className="r mono">{p.sandwiched} of {p.trades}</td><td className="r mono">{usd(p.liq, 0)}</td><td><a className="src" href={p.source} target="_blank" rel="noreferrer">trades ↗</a></td></tr>)}</tbody></table></div>
@@ -304,7 +326,7 @@ function Bots() {
   useEffect(() => { fetch("/api/bots").then((x) => x.json()).then((x) => setB(x.bots)).catch(() => {}); }, []);
   if (!b) return null;
   return (
-    <section className="card bots">
+    <section className="card bots rv">
       <h3>Sandwich bots seen by Swap Receipt <small>from receipts people ran here; grows over time</small></h3>
       {b.length ? <div className="scroll"><table className="nw"><thead><tr><th>Bot wallet</th><th className="r">Victims seen</th><th className="r">Victims' execution cost</th></tr></thead>
         <tbody>{b.map((x) => <tr key={x.wallet}><td><a className="mono" href={"https://solscan.io/account/" + x.wallet} target="_blank" rel="noreferrer">{short(x.wallet)}</a></td><td className="r mono">{x.count}</td><td className="r mono">{usd(x.victimCostUsd)}</td></tr>)}</tbody></table></div>
