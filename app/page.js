@@ -51,6 +51,7 @@ export default function Home() {
         <a className="brand" href="/"><i className="mark" aria-hidden /> Swap Receipt <em>by ZeroBots</em></a>
         <nav>
           <a className="ghost btn navlink" href="#before">Before you swap</a>
+          <a className="ghost btn navlink" href="#bots">Bot watch</a>
           <a className="ghost btn navlink" href="#how">How it works</a>
           <button className="ghost icon" onClick={toggle} aria-label={theme === "dark" ? "Switch to light theme" : "Switch to dark theme"}>{theme === "dark" ? <Sun /> : <Moon />}</button>
           <button className="ghost" onClick={connect} title="Read-only: shares your public address. Never asks you to sign.">Use my wallet</button>
@@ -87,14 +88,15 @@ export default function Home() {
         </header>
         <BeforeSwap />
 
-        <header className="sec rv">
+        <header className="sec rv" id="bots">
           <p className="eyebrow">Bot watch</p>
           <h2>Where the bots are <span>right now</span></h2>
           <p className="lead">Trending Solana pools ranked by bot-like trading, and the sandwich bots this site has caught.</p>
         </header>
-        <BotPools />
-
-        <Bots />
+        <div className="duo">
+          <BotPools />
+          <Bots />
+        </div>
 
         <section id="how" className="how rv">
           <p className="eyebrow">Method</p>

@@ -309,3 +309,27 @@ html:not(.js) .rv{opacity:1;transform:none;filter:none}
 @media (prefers-reduced-motion:reduce){.rv{opacity:1;transform:none;filter:none}}
 .top,.tabs{-webkit-backdrop-filter:blur(14px)}
 @media (max-width:760px){.before .pre .amt{border-left:0;flex:1 1 90px}}
+/* Compact pass 12/12: about half the vertical space, so the tools sit near the fold. */
+.hero{padding:40px 0 8px}
+.hero h1{font-size:clamp(30px,4.4vw,54px)}
+.eyebrow{margin-bottom:12px}
+.sub{font-size:16px;margin:12px auto 18px}
+.ex{margin-top:10px}
+.trio{margin-top:22px}
+.trio li{padding:12px 16px}
+.sec{display:flex;flex-wrap:wrap;align-items:baseline;gap:4px 14px;text-align:left;margin:44px 0 0}
+.sec .eyebrow{margin:0}
+.sec h2{font-size:clamp(22px,2.4vw,30px);margin:0}
+.sec .lead{flex-basis:100%;margin:2px 0 0;max-width:none;font-size:14px}
+.before,.bots{margin-top:14px}
+.duo{display:grid;grid-template-columns:1fr;gap:0 18px;align-items:start}
+@media (min-width:1100px){.duo{grid-template-columns:3fr 2fr}}
+.duo>*{min-width:0}
+.how{margin-top:56px}
+.how h2{font-size:clamp(22px,2.4vw,30px)}
+.how .lead{margin-bottom:20px}
+.how .step{padding:20px}
+.how .note{margin-top:16px}
+footer{margin-top:40px}
+.top nav{gap:6px}
+@media (max-width:760px){.hero{padding:24px 0 4px}.sec{margin-top:36px}.how{margin-top:40px}}
