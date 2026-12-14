@@ -143,7 +143,7 @@ function Receipt({ r }) {
             <b>{usd(Math.abs(s.total))}</b>
             <em>{pct(Math.abs(s.pct))} of {usd(s.volume, 0)} swapped in {s.priced} swap{s.priced === 1 ? "" : "s"}</em>
           </div>
-          <p className="cov mono small"><b>{s.priced} of {s.swaps}</b> swap{s.swaps === 1 ? "" : "s"} priced · sandwich check ran on <b>{s.checked} of {s.swaps}</b>{!r.tx && r.scanned ? ` · ${r.scanned} transactions read` : ""}{s.checked < s.swaps && <span className="dim"> · a swap is checked when it shows up in the trades of its token's main CoinGecko pool; the rest went through other pools</span>}</p>
+          <p className="cov mono small"><b>{s.priced} of {s.swaps}</b> swap{s.swaps === 1 ? "" : "s"} priced · sandwich check ran on <b>{s.checked} of {s.swaps}</b>{!r.tx && r.scanned ? ` · ${r.scanned} transactions read` : ""}{s.checked < s.swaps && <span className="dim" title="A swap is checked when it shows up in the trades of its token's main CoinGecko pool. The rest were routed through other pools."> (the rest used other pools)</span>}</p>
           {!better && <div className="bar" aria-hidden>{parts.map(([n, v, c]) => <span key={n} className={c} style={{ width: (v / sumParts) * 100 + "%" }} />)}</div>}
           <dl className="lines mono">
             <div><dt><i className="dot lime" />Price vs market</dt><dd>{usd(s.execLoss)}</dd></div>
