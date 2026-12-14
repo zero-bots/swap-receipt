@@ -7,7 +7,8 @@ const num = (v) => (v >= 1000 ? v.toLocaleString("en-US", { maximumFractionDigit
 const sol = (v) => (v ? v.toFixed(6).replace(/0+$/, "").replace(/\.$/, "") + " SOL" : "0");
 const short = (a) => a.slice(0, 4) + "…" + a.slice(-4);
 const when = (t) => new Date(t * 1000).toLocaleString("en-US", { month: "short", day: "numeric", hour: "2-digit", minute: "2-digit" });
-const EX = [["Active trader", "C6CAxTMVfTcSNYQCeus2JN3eM18t35NXBd3zcmybShLx"]];
+// Sandwiched swap: a real $26k WIF sell on 14 Dec 2026 where one wallet sold WIF in the same slot and bought back in the next.
+const EX = [["Sandwiched swap", "3NLH2CStq9s5yrGpsky2dy8zDAadAkCSPjfPYTixoSNt5gnTTmmR2SdSpmBRjh2krtCdvz5Mg8eQZMC2YgSgqdF1"], ["Active trader", "C6CAxTMVfTcSNYQCeus2JN3eM18t35NXBd3zcmybShLx"]];
 const Sun = () => <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" aria-hidden><circle cx="12" cy="12" r="4" /><path d="M12 2v2M12 20v2M4.9 4.9l1.4 1.4M17.7 17.7l1.4 1.4M2 12h2M20 12h2M4.9 19.1l1.4-1.4M17.7 6.3l1.4-1.4" /></svg>;
 const Moon = () => <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" aria-hidden><path d="M21 12.8A9 9 0 1 1 11.2 3a7 7 0 0 0 9.8 9.8z" /></svg>;
 
@@ -62,7 +63,7 @@ export default function Home() {
         <section className="hero">
           <p className="eyebrow">CoinGecko API × Solana</p>
           <h1>What did your swaps <span>really cost?</span></h1>
-          <p className="sub">Paste a Solana wallet. Every swap from the last 30 days gets a receipt: the price you got against the market that minute, the fees and tips you paid, and whether a bot sandwiched you.</p>
+          <p className="sub">Paste a Solana wallet. Every swap from the last {days} days gets a receipt: the price you got against the market that minute, the fees and tips you paid, and whether a bot sandwiched you.</p>
           <form className="ask" onSubmit={(e) => { e.preventDefault(); go(); }}>
             <label htmlFor="w" className="sr">Solana wallet address or swap transaction</label>
             <input id="w" value={w} onChange={(e) => setW(e.target.value)} placeholder="Wallet, up to 5 wallets (a, b, …) or a swap transaction" autoComplete="off" spellCheck={false} />
@@ -77,7 +78,7 @@ export default function Home() {
           </ul>
         </section>
 
-        {busy && <div className="card loading" role="status">Reading the last 30 days of swaps from Solana and pricing each one against CoinGecko's 1-minute candles. About 20 seconds.</div>}
+        {busy && <div className="card loading" role="status">Reading the swaps from Solana and pricing each one against CoinGecko's 1-minute candles. About 20 seconds.</div>}
         {err && <p className="err" role="alert">{err}</p>}
         {res && <Receipt r={res} />}
 
@@ -103,7 +104,7 @@ export default function Home() {
           <h2>How the numbers <span>are made</span></h2>
           <p className="lead">Three public sources, no guesswork. Every number on a receipt links back to where it came from.</p>
           <div className="steps">
-            <div className="card step"><i>1</i><b>Find the swaps</b><p>We read the wallet's last 30 days of transactions from Solana and keep the simple swaps: one token out, one token in.</p><small>Network fee, priority fee and Jito tip come straight from the transaction.</small><span className="src">Solana RPC</span></div>
+            <div className="card step"><i>1</i><b>Find the swaps</b><p>We read the wallet's transactions for the period you pick (7, 30 or 90 days, up to the latest 100) from Solana and keep the simple swaps: one token out, one token in.</p><small>Network fee, priority fee and Jito tip come straight from the transaction.</small><span className="src">Solana RPC</span></div>
             <div className="card step"><i>2</i><b>Price vs market</b><p>Both sides are priced with the CoinGecko 1-minute candle of each token's main pool at the swap's minute. Value given minus value received is your execution cost.</p><small>That covers the DEX fee, price impact and slippage. The range uses the minute's high and low.</small><span className="src">CoinGecko OHLCV</span></div>
             <div className="card step"><i>3</i><b>Sandwich check</b><p>We read the pool's trades within one slot of your swap. One wallet trading your way before you and the other way after you is the sandwich pattern.</p><small>A strong sign, not proof.</small><span className="src">CoinGecko pool trades</span></div>
           </div>
@@ -142,6 +143,7 @@ function Receipt({ r }) {
             <b>{usd(Math.abs(s.total))}</b>
             <em>{pct(Math.abs(s.pct))} of {usd(s.volume, 0)} swapped in {s.priced} swaps</em>
           </div>
+          <p className="cov mono small"><b>{s.priced} of {s.swaps}</b> swaps priced · <b>{s.checked} of {s.swaps}</b> checked for sandwiches{!r.tx && r.scanned ? ` · ${r.scanned} transactions read` : ""}</p>
           {!better && <div className="bar" aria-hidden>{parts.map(([n, v, c]) => <span key={n} className={c} style={{ width: (v / sumParts) * 100 + "%" }} />)}</div>}
           <dl className="lines mono">
             <div><dt><i className="dot lime" />Price vs market</dt><dd>{usd(s.execLoss)}</dd></div>
@@ -326,7 +328,7 @@ function BotPools() {
 function Bots() {
   const [b, setB] = useState(null);
   useEffect(() => { fetch("/api/bots").then((x) => x.json()).then((x) => setB(x.bots)).catch(() => {}); }, []);
-  if (!b) return null;
+  if (!b?.length) return null; // hidden until a receipt has caught a sandwich
   return (
     <section className="card bots rv">
       <h3>Sandwich bots seen by Swap Receipt <small>from receipts people ran here; grows over time</small></h3>
@@ -360,7 +362,7 @@ function card(r) {
   const g = c.getContext("2d"), f = (w, z) => `${w} ${z}px ui-sans-serif, system-ui, sans-serif`;
   g.fillStyle = "#0A0C0F"; g.fillRect(0, 0, 1200, 675);
   g.fillStyle = "#F4F1EA"; g.fillRect(70, 60, 620, 555);
-  g.fillStyle = "#555"; g.font = f(600, 18); g.fillText(`SWAP RECEIPT · ${short(r.wallet)} · LAST 30 DAYS`, 105, 110);
+  g.fillStyle = "#555"; g.font = f(600, 18); g.fillText(`SWAP RECEIPT · ${short(r.wallet)} · ${r.tx ? "ONE SWAP" : `LAST ${r.days || 30} DAYS`}`, 105, 110);
   g.fillStyle = "#111"; g.font = f(500, 30); g.fillText(s.total < 0 ? "Better than market by" : "Hidden cost", 105, 175);
   g.font = f(800, 96); g.fillText(usd(Math.abs(s.total)), 105, 275);
   g.fillStyle = "#555"; g.font = f(500, 24); g.fillText(`${pct(Math.abs(s.pct))} of ${usd(s.volume, 0)} in ${s.priced} swaps`, 105, 320);
@@ -376,13 +378,13 @@ function Compare({ r }) {
   const go = async (e) => {
     e.preventDefault(); const a = v.trim(); if (!a) return;
     setBusy(true); setO(null);
-    setO(await fetch("/api/receipt?wallet=" + encodeURIComponent(a)).then((x) => x.json()).catch(() => ({ error: "Network error." })));
+    setO(await fetch("/api/receipt?wallet=" + encodeURIComponent(a) + "&days=" + (r.days || 30)).then((x) => x.json()).catch(() => ({ error: "Network error." })));
     setBusy(false);
   };
   const rows = o && !o.error ? [["Swaps priced", (x) => x.summary.priced], ["Swapped", (x) => usd(x.summary.volume, 0)], ["Hidden cost", (x) => usd(x.summary.total)], ["Cost per $100 swapped", (x) => usd((x.summary.pct || 0) * 100)], ["Fees and tips", (x) => usd(x.summary.fees)], ["Likely sandwiched", (x) => `${x.summary.sandwiched} of ${x.summary.checked}`], ["Execution score", (x) => x.score.value]] : [];
   return (
     <section className="card no-print">
-      <h3>Compare with another wallet <small>same 30 days, same method</small></h3>
+      <h3>Compare with another wallet <small>same {r.days || 30} days, same method</small></h3>
       <form className="ask small" onSubmit={go}>
         <label htmlFor="vs" className="sr">Wallet to compare</label>
         <input id="vs" value={v} onChange={(e) => setV(e.target.value)} placeholder="Another Solana wallet address" autoComplete="off" spellCheck={false} />

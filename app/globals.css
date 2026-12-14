@@ -343,3 +343,5 @@ main,footer{max-width:1232px}
 .trio b{font-size:18px}.trio span{font-size:14px}
 @media (max-width:760px){.top{padding:12px 16px}.ex .sep{display:none}.trio li{padding:14px 16px}.trio b{font-size:16px}}
 .sec{margin-top:36px}
+.cov{margin:8px 0 0;color:var(--mute)}.cov b{color:var(--ink);font-weight:700}
+.duo>:only-child{grid-column:1/-1}

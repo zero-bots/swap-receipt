@@ -9,6 +9,15 @@
 - Free JSON API: https://receipt.zerobots.network/docs
 - Demo video (2:25): https://youtu.be/HcfPpwu4pns
 
+## Judge in 60 seconds
+
+No install, no key, nothing to sign.
+1. Open https://receipt.zerobots.network and click **Try → Sandwiched swap**. You get a real $26k WIF sell from 14 Dec 2026 that shows the sandwich pattern: a wallet sold WIF in the same slot and bought back in the next. The receipt shows that wallet, its trades with Solscan links, the swap's $97 loss against the market that minute and the $88 Jito tip it paid.
+2. Open **Check the math** on the swap card. Every step (token amounts from the transaction, the CoinGecko 1-minute candle, the subtraction) links to its source, so you can redo the number by hand.
+3. Click **Try → Active trader** for a normal wallet: 30 swaps priced, coverage shown under the headline ("30 of 30 swaps priced"), score, patterns, insights.
+4. Scroll to **Before you swap**, click BONK: what similar fills just paid, a slippage limit and recent sandwiched trades in its pools.
+5. API in one line: `curl "https://receipt.zerobots.network/api/receipt?tx=3NLH2CStq9s5yrGpsky2dy8zDAadAkCSPjfPYTixoSNt5gnTTmmR2SdSpmBRjh2krtCdvz5Mg8eQZMC2YgSgqdF1"`
+
 | Receipt (desktop) | Phone |
 |---|---|
 | ![Receipt, desktop, dark](docs/x/desktop_dark.png) | ![Receipt, phone](docs/x/mobile_dark.png) |
