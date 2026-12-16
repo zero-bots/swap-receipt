@@ -11,7 +11,7 @@ const OG = { url: "/og.png", width: 1280, height: 640, alt: "Swap Receipt: what 
 export const metadata = {
   metadataBase: new URL("https://receipt.zerobots.network"),
   title: TITLE, description: DESC,
-  icons: { icon: "/mark.svg" },
+  icons: { icon: "/logo.svg", apple: "/logo-512.png" },
   openGraph: { type: "website", url: "/", siteName: "Swap Receipt", title: TITLE, description: DESC, images: [OG] },
   twitter: { card: "summary_large_image", title: TITLE, description: DESC, images: [OG.url] },
 };

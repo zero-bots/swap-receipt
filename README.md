@@ -1,3 +1,5 @@
+<img src="public/logo-512.png" width="96" alt="Swap Receipt logo">
+
 # Swap Receipt by ZeroBots
 
 **What did your Solana swaps really cost?** Paste a wallet and get a receipt for every recent swap: the price you got against the market price that minute, the fees and Jito tips you paid, and whether a bot sandwiched you. Every number links to its source.
